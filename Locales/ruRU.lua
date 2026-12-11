@@ -8,7 +8,7 @@ end
 --------------------------------------------------------------------------------
 
 L["ADDON_TITLE"] = "Play It Forward"
-L["ADDON_SHORT_NAME"] = "Play It Forward"
+L["ADDON_SHORT_NAME"] = "PIF"
 -- The mail window's title, followed by " // " and ADDON_SHORT_NAME.
 L["WINDOW_TITLE"] = "Окно раздачи"
 L["CHAT_LOADED"] =
@@ -21,10 +21,10 @@ L["CHAT_OPTIONS_IN_COMBAT"] =
 --------------------------------------------------------------------------------
 
 --[[
-	Captions on the window's Gear and Consumables ticks, the twins of Distribute Gear and Distribute
-	Consumables. Shorter than the panel's labels because the bar is narrow; the tooltips, the kind
-	ticks and the dropdown values are the panel's own strings, so a setting is never explained two
-	ways.
+	Captions on the window's Gear and Consumables ticks, the twins of the What to Give Away page's
+	Enable Gear Gifts and Enable Consumable Gifts. Shorter than the panel's labels because the bar is
+	narrow; the tooltips, the kind ticks and the dropdown values are the panel's own strings, so a
+	setting is never explained two ways.
 ]]
 L["WINDOW_GEAR_LABEL"] = "Снаряжение"
 L["WINDOW_CONSUMABLES_LABEL"] = "Расходуемые"
@@ -50,8 +50,9 @@ L["BUTTON_NEEDS_MAILBOX"] = "Нужен почтовый ящик"
 L["BUTTON_STOP"] = "Стоп"
 
 --[[
-	The search behind Find Recipients. SendWho only answers a real button press, so a blocked call
-	is explained instead of reading as a dead press.
+	The search behind Find Recipients, filed here with that button rather than under Distributing:
+	nothing is being sent when it prints. SendWho only answers from a real button press, so a
+	blocked call is explained instead of reading as a dead press.
 ]]
 -- From Rescan for Better Match, pressed while the last search is still out or throttled.
 L["WHO_WAIT"] =
@@ -61,6 +62,7 @@ L["WHO_BLOCKED"] =
 
 -- The menu the gift tab on Blizzard's mail frame opens on hover.
 L["REOPEN_MENU_OPEN"] = "Открыть окно раздачи"
+L["REOPEN_MENU_CLOSE"] = "Закрыть окно раздачи"
 L["REOPEN_MENU_OPTIONS"] = "Настройки %s"
 -- The row that puts the window back beside the mail frame at its first size.
 L["REOPEN_MENU_RESET_POSITION"] = "Сбросить положение окна"
@@ -73,13 +75,14 @@ L["WINDOW_EMPTY_HINT"] = "Измените настройки выше, чтоб
 	The line above the two buttons: always the next step. One line 624 points wide, cut short
 	rather than wrapped, so keep translations about this long.
 ]]
-L["STATUS_START"] = "Нажмите Найти получателей. Предметов для поиска: %d."
+L["STATUS_START"] =
+	"Нажмите Найти получателей, чтобы найти игроков для предметов (%d)."
 L["STATUS_MORE"] =
-	"Еще поисков: %d. Нажмите Найти получателей, чтобы продолжить."
+	"Осталось поисков %d. Нажмите Найти получателей, чтобы продолжить."
 L["STATUS_DONE"] =
-	"Поиск завершен. Без получателя в диапазоне: %d. Попробуйте позже."
-L["STATUS_READY"] = "Нажмите Раздать, чтобы отправить предметы: %d."
-L["STATUS_AWAY"] = "Откройте почтовый ящик, чтобы отправить предметы: %d."
+	"Поиск завершен. Предметов без получателя осталось %d. Попробуйте позже."
+L["STATUS_READY"] = "Нажмите Раздать, чтобы отправить предметы (%d)."
+L["STATUS_AWAY"] = "Откройте почтовый ящик, чтобы отправить предметы (%d)."
 L["STATUS_SENDING"] = "Отправка %d из %d. Нажимайте Принять в каждом окне."
 -- Only Kept gear is left and Disenchant is off: the one switch that sends it anywhere.
 L["STATUS_KEPT_DISENCHANT"] =
@@ -98,16 +101,10 @@ L["SECTION_SENT"] = "Отправлено"
 	moves to its own Disenchant section only when Disenchant Unmatched Gear is on.
 
 	ONE KEY FOR TWO SURFACES, the section band and the row label, so the one word cannot drift.
-	Every other section and row pair says something different on each ("Pending Match" over rows
-	that read "No Recipient").
+	Pending Match and Stats Couldn't Be Read share their section keys with their rows the same way.
 ]]
 
 L["WINDOW_KEPT"] = "Оставлено"
-
--- Row labels are Title Case, like the dropdown's own actions.
-L["ROW_NO_RECIPIENT"] = "Нет получателя"
--- The section band's words, reordered as a row label, so one state is not named two ways.
-L["ROW_UNREADABLE"] = "Ошибка чтения характеристик"
 
 L["PICKER_KEEP_OPTION"] = "Оставить предмет"
 L["PICKER_NONE_IN_RANGE"] =
@@ -144,9 +141,9 @@ L["PICKER_DISENCHANT_NONE_DESCRIPTION"] =
 	"Отметьте Распыление вверху окна и выберите одного из своих персонажей, которому будут отправляться предметы на распыление."
 
 -- The recipient list's opening lines, above the names. Each is a full sentence with a period.
-L["TOOLTIP_RECIPIENT_CANDIDATES"] = "Кандидатов: %d, уровни %d-%d."
+L["TOOLTIP_RECIPIENT_CANDIDATES"] = "Всего кандидатов %d, уровни %d-%d."
 -- TRANSLATORS: %s is one to three class names, comma-separated, each from the game itself.
-L["TOOLTIP_RECIPIENT_BEST_FIT"] = "Лучше всего подходит: %s."
+L["TOOLTIP_RECIPIENT_BEST_FIT"] = "Лучше всего подходит для классов %s."
 --[[
 	In place of the count on a row nobody can ever be offered, where the count is always zero. The
 	unreadable line says it is the add-on's failure, not an empty realm, so Find Recipients is not
@@ -161,6 +158,7 @@ L["TOOLTIP_RECIPIENT_DISENCHANT"] =
 	"Никому не подходит, поэтому отправляется персонажу %s на распыление."
 
 -- The row's tick box. Every row starts ticked; unticking keeps the item, and stays unticked.
+L["TOOLTIP_CHECK_TITLE"] = "Отдать"
 L["TOOLTIP_CHECK_SEND"] =
 	"Отправляется при нажатии Раздать. Снимите галочку, чтобы оставить."
 L["TOOLTIP_CHECK_WAITING"] =
@@ -191,7 +189,7 @@ L["TOOLTIP_CHECK_UNREADABLE"] =
 L["MAIL_STILL_SENDING"] = "Еще отправляется. Секунду."
 L["MAIL_NOTHING_TO_DISTRIBUTE"] = "Нечего раздавать."
 L["MAIL_DISTRIBUTING"] =
-	"Нажмите Принять в каждом окне подтверждения, чтобы отправить предметы: %d."
+	"Нажмите Принять в каждом окне подтверждения, чтобы отправить предметы (%d)."
 L["MAIL_ITEM_MOVED"] =
 	"Нажмите Найти получателей, чтобы пересканировать. %s перемещен в ваших сумках."
 -- Named rather than dropped quietly: a silent skip looks like the row was never ticked.
@@ -228,7 +226,7 @@ L["MAIL_STOPPED"] =
 	"Остановлено. Отправлено %d из %d. Нажмите Раздать, чтобы отправить остальное."
 -- In chat at the mailbox when a gift comes back unopened: the item link, then who sent it back.
 L["MAIL_RETURNED"] =
-	"Заберите %s из почтового ящика, чтобы подарить снова. %s: письмо осталось непрочитанным."
+	"Заберите %s из почтового ящика, чтобы подарить снова. Письмо так и не было открыто игроком %s."
 
 --------------------------------------------------------------------------------
 -- Default Mail Contents
@@ -266,7 +264,10 @@ L["OPTIONS_WELCOME_DESCRIPTION"] =
 	"Выводить версию и напоминание о настройках при входе в игру."
 
 L["OPTIONS_FEATURES_HEADER"] = "Функции"
--- The root panel's Features switches: Enable and each feature's name.
+-- The root panel's Features switches name each feature; each feature's own page switches it with Enable.
+L["OPTIONS_FEATURE_GEAR"] = "Подарки снаряжения"
+L["OPTIONS_FEATURE_CONSUMABLES"] = "Подарки расходуемых предметов"
+L["OPTIONS_FEATURE_SHARE"] = "Показ знака"
 L["OPTIONS_ENABLE_GEAR"] = "Включить подарки снаряжения"
 L["OPTIONS_ENABLE_CONSUMABLES"] = "Включить подарки расходуемых предметов"
 L["OPTIONS_ENABLE_SHARE"] = "Включить показ знака"
@@ -290,10 +291,8 @@ L["OPTIONS_GIVE_AWAY_INTRO"] =
 	"Выберите, что вы отдаете другим игрокам. Снаряжение и расходуемые предметы также можно в любой момент переключить в верхней части Окна раздачи."
 L["OPTIONS_MAX_RARITY_DESCRIPTION"] =
 	"Наивысшая предлагаемая редкость. Все, что выше, никогда не показывается, поэтому хорошую добычу нельзя отправить случайно."
-L["OPTIONS_DISTRIBUTE_GEAR"] = "Раздавать снаряжение"
 L["OPTIONS_DISTRIBUTE_GEAR_DESCRIPTION"] =
 	"Предлагать оружие и доспехи, становящиеся персональными при надевании."
-L["OPTIONS_DISTRIBUTE_CONSUMABLES"] = "Раздавать расходуемые предметы"
 L["OPTIONS_DISTRIBUTE_CONSUMABLES_DESCRIPTION"] =
 	"Предлагать низкоуровневую еду, питье, зелья, свитки, масла и камни, из которых вы выросли."
 --[[
@@ -309,7 +308,7 @@ L["OPTIONS_CONSUMABLE_GAP_DESCRIPTION"] =
 	"На сколько уровней вы должны обогнать расходуемый предмет, чтобы он считался лишним. При 20 и более вода 35-го уровня предлагается, когда вы достигнете 55-го уровня. Все расходуемые предлагает все такие предметы в ваших сумках, независимо от вашего уровня."
 
 --[[
-	One switch per kind, drawn under Distribute Consumables and again in the mail window from
+	One switch per kind, drawn under Enable Consumable Gifts and again in the mail window from
 	ns.CONSUMABLE_KIND_STRINGS, so both surfaces use these words. Concepts, not game names.
 ]]
 L["OPTIONS_KIND_FOOD"] = "Еда"
@@ -528,7 +527,7 @@ L["OPTIONS_GUILD_MEMBER_INCLUDE"] = "Включить"
 L["OPTIONS_GUILD_MEMBER_INCLUDE_DESCRIPTION"] =
 	"Отправлять снаряжение этому согильдийцу. Снимите галочку для гильдбанка или персонажа-ремесленника, и ему никогда ничего не будет предложено."
 -- TRANSLATORS: %d is a count of guild members, the first %s when the roster was saved ("today", "3 days ago"), the second a character's name.
-L["OPTIONS_GUILD_STATUS"] = "Активных участников: %d. Сохранено %s персонажем %s."
+L["OPTIONS_GUILD_STATUS"] = "Активных участников %d, сохранено %s персонажем %s."
 L["OPTIONS_GUILD_SAVED_TODAY"] = "сегодня"
 L["OPTIONS_GUILD_SAVED_YESTERDAY"] = "вчера"
 L["OPTIONS_GUILD_SAVED_DAYS"] = "%d дн. назад"
@@ -580,7 +579,6 @@ L["OPTIONS_GENEROSITY_ITEM_LEVELS"] = "Уровни предметов"
 L["OPTIONS_GENEROSITY_VALUE"] = "Стоимость в золоте"
 
 -- Sharing the tally with nearby players.
-L["OPTIONS_SHARE_STATS"] = "Делиться Знаком щедрости"
 L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
 	"Игроки рядом с вами в городах и тавернах видят ваши итоги в вашей подсказке. Если отключить, вы перестанете делиться, но по-прежнему будете видеть их итоги, а ваши собственные итоги продолжат считаться в любом случае."
 

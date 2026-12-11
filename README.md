@@ -1,4 +1,4 @@
-# Play It Forward
+# Play It Forward (PIF)
 
 Mail outgrown BoE gear, food, potions, scrolls, oils, and stones to your alts, guildmates, and leveling players, and gear nobody can use to your enchanter to disenchant. Every gift goes to the class it suits best. Pay it forward, one green at a time.
 
@@ -9,8 +9,8 @@ Mail outgrown BoE gear, food, potions, scrolls, oils, and stones to your alts, g
 <img width="600" src="https://github.com/user-attachments/assets/4b66357f-fce7-40b0-b84b-99111a4e0dd5" />
 
 * **Ready at the Mailbox** // Click the gift tab on any mailbox and everything you've outgrown is already listed, so two clicks send it all on its way.
-* **You Have the Final Say** // Pick someone else for any item, or untick it and it stays in your bags.
-* **Safety First** // Only tradeable bind-on-equip gear up to the rarity you pick, plus spare consumables. Never soulbound or quest items.
+* **You Have the Final Say** // Pick someone else for any item, untick it to keep it, or mark it Never Give Away so it's never offered again.
+* **Safety First** // Only tradeable bind-on-equip gear up to the rarity you pick, plus outgrown consumables beyond the stack you keep in your bags. Never soulbound or quest items.
 
 ### Recipients
 
@@ -50,7 +50,7 @@ Rather say it your way? Write your own on the **Mail Message Text** panel.
 
 ## Testing & Localization Status
 
-🔴 World of Warcraft // 12.1.0
+🔴 World of Warcraft // 12.1.7
 
 🟢 Mists of Pandaria Classic // 5.5.4
 

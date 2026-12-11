@@ -1,9 +1,17 @@
 --[[
-	Keeping the event log readable when a registered event is a firehose. UI_ERROR_MESSAGE and
-	CHAT_MSG_ADDON carry every combat error and every add-on's chatter; logged raw they evict the
-	mailbox and /who entries from a 500-entry buffer, and excluded they hide the refusals and peers
-	a report needs. So the filter keeps what the add-on acts on and counts the rest, classifying
-	with the live handlers' own tests.
+	Keeping the event log readable when a registered event is a firehose.
+
+	UI_ERROR_MESSAGE is registered because a mail refusal sometimes arrives as a red
+	error rather than as MAIL_FAILED, and CHAT_MSG_ADDON because that is how a nearby
+	player's Generosity totals reach us. Both carry vastly more traffic than that: every
+	combat error the client prints, and every other add-on's chatter in a city.
+
+	Logged raw they evict the mailbox and /who entries the log exists to carry, out of a
+	buffer that holds 500. Excluded outright, the log can never show a refusal arriving
+	or a peer answering, which is exactly what a "why doesn't sharing work" report needs.
+
+	So the filter keeps what the add-on acts on and counts the rest, classifying with the
+	live handlers' own tests.
 ]]
 
 local Harness = require("Harness")
@@ -64,8 +72,8 @@ test("a firing with nothing at the id position is logged verbatim", function()
 end)
 
 --[[
-	The same rule on the other filtered event, where the id is the prefix and the live
-	test is the one Features/Generosity-Broadcast.lua opens its handler with.
+	A prefix is no numeric id, so this event is gated instead: the live test is the one
+	Features/Generosity-Broadcast.lua opens its handler with.
 ]]
 test("another add-on's chatter is counted and ours is kept", function()
 	local ns = load()
@@ -77,8 +85,8 @@ test("another add-on's chatter is counted and ours is kept", function()
 
 	equal(#ns.diagnostics.log, 1, "our own prefix reaches the buffer")
 	check(
-		ns:BuildEventLogReport():find("CHAT_MSG_ADDON%(DBM, pull||10%) x2"),
-		"the rest is counted, with its pipes escaped"
+		ns:BuildEventLogReport():find("CHAT_MSG_ADDON%(another add%-on's message%) x2"),
+		"the rest is counted under one reason"
 	)
 end)
 
@@ -95,7 +103,10 @@ test("bag traffic with the window closed is counted, not logged", function()
 	end
 
 	equal(#ns.diagnostics.log, 0, "nothing reached the buffer")
-	check(ns:BuildEventLogReport():find("BAG_UPDATE%(0, %) x40"), "the burst is one counted row")
+	check(
+		ns:BuildEventLogReport():find("BAG_UPDATE%(bags marked stale, no rescan%) x40"),
+		"the burst is one counted row"
+	)
 end)
 
 test("a bag update that rescans the open window is logged in full", function()
@@ -145,19 +156,22 @@ local function loadWithSecrets()
 	end)
 end
 
-test("a secret id is counted as one secret row, apart from a real id of 0", function()
+test("a secret id is counted as one secret row, apart from a real id", function()
 	local ns = loadWithSecrets()
 	ns:StartEventLog()
 
-	ns:LogEvent("BAG_UPDATE", SECRET)
-	ns:LogEvent("BAG_UPDATE", SECRET)
-	ns:LogEvent("BAG_UPDATE", 0)
+	ns:LogEvent("UI_ERROR_MESSAGE", SECRET, "Ability is not ready yet.")
+	ns:LogEvent("UI_ERROR_MESSAGE", SECRET, "Ability is not ready yet.")
+	ns:LogEvent("UI_ERROR_MESSAGE", 56, "Ability is not ready yet.")
 	local report = ns:BuildEventLogReport()
 	issecretvalue = nil
 
 	equal(#ns.diagnostics.log, 0, "nothing reached the buffer")
-	check(report:find("BAG_UPDATE%(<secret>%) x2"), "the secret ids share one row: " .. report)
-	check(report:find("BAG_UPDATE%(0, %) x1"), "and the backpack keeps its own: " .. report)
+	check(report:find("UI_ERROR_MESSAGE%(<secret>%) x2"), "the secret ids share one row: " .. report)
+	check(
+		report:find("UI_ERROR_MESSAGE%(56, Ability is not ready yet%.%) x1"),
+		"and the real id keeps its own: " .. report
+	)
 end)
 
 test("a secret argument is logged or counted as <secret>, never as text", function()
@@ -176,17 +190,17 @@ end)
 
 --[[
 	In the game a secret message text throws inside the live test it is handed to. The log runs
-	before the real handlers, so a throw there would stop them; the firing is kept instead.
+	before the real handlers, so a throw there must not escape; the firing is counted instead.
 ]]
-test("a firing the live test cannot read is logged verbatim, not thrown", function()
+test("a firing the live test cannot read is counted, not thrown", function()
 	local ns = load()
-	ns.MESSAGE_ID_FILTERED_EVENTS.UI_ERROR_MESSAGE.correlated = function()
+	ns.DIAGNOSTIC_MESSAGE_EVENTS.UI_ERROR_MESSAGE.correlates = function()
 		error("attempt to index a secret value")
 	end
 	ns:StartEventLog()
 
 	ns:LogEvent("UI_ERROR_MESSAGE", 56, "Ability is not ready yet.")
 
-	equal(#ns.diagnostics.log, 1, "kept")
-	equal(next(ns.diagnostics.suppressed), nil, "and not counted")
+	equal(#ns.diagnostics.log, 0, "not logged")
+	check(next(ns.diagnostics.suppressed) ~= nil, "but counted")
 end)

@@ -22,7 +22,11 @@ ns.OptionsSpacer = Kit.Spacer
 -- Shared Options Helpers
 --------------------------------------------------------------------------------
 
--- Rescans with no window too: that marks the scan stale, or the next mailbox reuses a verdict judged the old way.
+--[[
+	For a setting that changes what the bag scan returns: the open window is re-read. Rescan runs
+	with no window too: it marks the scan stale, or the next mailbox reuses one judged the old way.
+	Shared by every panel whose settings change who gets what.
+]]
 function ns.RefreshMailWindow()
 	if ns.UI.frame then
 		ns.UI:SyncControls()
@@ -30,25 +34,14 @@ function ns.RefreshMailWindow()
 	ns.UI:Rescan()
 end
 
+-- A hidden or disabled test that is true while this profile key is off.
 function ns.OptionsProfileOff(key)
 	return function()
 		return not (ns.db and ns.db.profile[key])
 	end
 end
 
--- Only the Badge of Generosity page still uses this, until it moves onto Kit.FeatureSwitch.
-function ns.OptionsProfileToggle(key, name, desc, order, width, onSet)
-	return {
-		type = "toggle",
-		name = name,
-		desc = desc,
-		width = width or "full",
-		order = order,
-		get = Kit.Get("profile", key),
-		set = Kit.Set("profile", key, onSet),
-	}
-end
-
+-- A class's icon as an inline texture, for a label on the My Alts and My Guilds panels.
 function ns.OptionsClassIcon(class)
 	local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
 	if not coords then
@@ -78,7 +71,7 @@ ns.FEATURES = {
 	{
 		store = "profile",
 		setting = "includeGear",
-		name = "OPTIONS_DISTRIBUTE_GEAR",
+		name = "OPTIONS_FEATURE_GEAR",
 		caption = "OPTIONS_ENABLE_GEAR",
 		desc = "OPTIONS_DISTRIBUTE_GEAR_DESCRIPTION",
 		apply = GiftSwitch("includeGear"),
@@ -86,7 +79,7 @@ ns.FEATURES = {
 	{
 		store = "profile",
 		setting = "includeConsumables",
-		name = "OPTIONS_DISTRIBUTE_CONSUMABLES",
+		name = "OPTIONS_FEATURE_CONSUMABLES",
 		caption = "OPTIONS_ENABLE_CONSUMABLES",
 		desc = "OPTIONS_DISTRIBUTE_CONSUMABLES_DESCRIPTION",
 		apply = GiftSwitch("includeConsumables"),
@@ -94,7 +87,7 @@ ns.FEATURES = {
 	{
 		store = "profile",
 		setting = "shareStats",
-		name = "OPTIONS_SHARE_STATS",
+		name = "OPTIONS_FEATURE_SHARE",
 		caption = "OPTIONS_ENABLE_SHARE",
 		desc = "OPTIONS_SHARE_STATS_DESCRIPTION",
 	},

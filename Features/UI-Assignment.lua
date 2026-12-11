@@ -11,9 +11,16 @@ local Picker = ns.Picker
 -- Candidates + manual assignment
 --------------------------------------------------------------------------------
 
+-- The recipient dropdown on each row and the choices the player makes in it. Extends ns.UI.
+
 --[[
-	Nobody is hidden or gated: the notes beside names are information, and every candidate can be
-	picked. Your Alts read alphabetically, being found by name; the other groups keep ranked order.
+	Split from opening the picker so Tests/Manual-Assignment.lua can read the options without a
+	frame. Nobody is hidden and nobody is gated: the notes beside a name ("has one", "refused",
+	"recent") are information for the player's judgment, and every candidate can be picked.
+
+	The names are grouped under Your Alts, Your Guild and Strangers and indented beneath each
+	heading, an empty group left out. Your alts read alphabetically: they are your own
+	characters, found by name. The other two keep ranked order, best match first.
 ]]
 local SECTIONS = {
 	{ rank = 1, key = "PICKER_SECTION_ALTS", alphabetical = true },
@@ -21,7 +28,10 @@ local SECTIONS = {
 	{ rank = 3, key = "PICKER_SECTION_STRANGERS" },
 }
 
--- Features/UI-Window.lua reads it at draw time; this file loads after it.
+--[[
+	The disenchant icon, inline at the font's height: on a row's dropdown and on the picker's own
+	Disenchant entry. Features/UI-Window.lua reads it at draw time; this file loads after it.
+]]
 UI.DISENCHANT_ICON = "|TInterface\\Icons\\INV_Enchant_Disenchant:0|t"
 
 local function ByName(a, b)
@@ -31,7 +41,11 @@ local function ByName(a, b)
 	return (a.level or 0) < (b.level or 0)
 end
 
--- Any gear row, not only Kept: dust or upgrade is the player's call. Disabled, not hidden, with no enchanter.
+--[[
+	The Disenchant entry. Any gear row, not only a Kept one: whether a green is worth more as
+	dust than as somebody's upgrade is the player's call. Consumables never disenchant, so they
+	get none. With no enchanter picked it still shows, disabled, saying where one is picked.
+]]
 local function DisenchantOption(item)
 	if item.kind ~= "gear" then
 		return nil
@@ -56,8 +70,9 @@ local function DisenchantOption(item)
 end
 
 --[[
-	Strangers are ranked only from admitted classes, and an unreadable item admits nobody. Shared
-	with UI:FindRecipientsForItem, so the entry and the press cannot disagree.
+	Whether a targeted search could put a stranger on this row: Matcher:RankCandidates places
+	strangers only from admitted classes, and an unreadable item admits nobody whatever it lists
+	as eligible. Shared with UI:FindRecipientsForItem, so the entry and the press cannot disagree.
 ]]
 function UI:RescanCanHelp(item)
 	if item.state == ns.Matcher.UNREADABLE then
@@ -67,12 +82,15 @@ function UI:RescanCanHelp(item)
 	return #((verdict and verdict.admitted) or {}) > 0
 end
 
--- Past three names the line stops saying who it is for.
+-- A shortlist, never the whole field: past three names the line stops saying who it is for.
 local BEST_FIT_MAX = 3
 
 --[[
-	From the contenders, never the eligible list: every class can wear cloth, but healing pants are
-	a priest's. Consumables are unranked, so past three equal classes there is no line, not a random three.
+	The classes the verdict ranks highest for this item, best first, so a match shows its
+	reasoning. Read from the contenders, never the eligible list: every class can wear cloth, but
+	healing pants are a priest's. Gear ranks by fit and then by how close the class is to the
+	armor type. A consumable has no ranking, so one that suits more than three classes equally
+	shows no line rather than three picked at random. Class names come from the client.
 ]]
 function UI:BestFitLine(item)
 	local verdict = item.verdict
@@ -118,6 +136,12 @@ function UI:BestFitLine(item)
 	return L["TOOLTIP_RECIPIENT_BEST_FIT"]:format(table.concat(names, ", "))
 end
 
+--[[
+	The list's opening lines, in the body color. A Kept row going to your enchanter, an unreadable
+	row and a Kept row no class can take each say why in one line, since no count or class list
+	applies to them. Every other row gives its candidate count and level band, then the classes
+	it suits best, a row the player sent to Disenchant by hand included.
+]]
 function UI:PickerHeader(item)
 	local body = GetColor("BODY")
 	if item.recipient and item.recipient.disenchant and item.state == ns.Matcher.LEFTOVER then
@@ -140,7 +164,12 @@ function UI:PickerHeader(item)
 	return lines
 end
 
--- nil when the header already said why. A Kept row never points at Find Recipients, which never fills one.
+--[[
+	The line an empty list shows, or nil when the header already said why. Each cause names the one
+	thing that can change it: a search for a row still waiting, the Rescan below for a Kept row
+	some class could still take. Find Recipients never fills a Kept row, so a Kept row never
+	points there.
+]]
 local function EmptyLine(item)
 	if item.state == ns.Matcher.UNREADABLE then
 		return nil
@@ -154,6 +183,11 @@ end
 function UI:PickerOptions(item)
 	local options = {}
 
+	--[[
+		Why the row reads as it does (UI:PickerHeader): how many candidates and the classes it best
+		fits, or the reason nobody can be offered it. The button itself has no hover tooltip;
+		opening the list is how the player gets to the reasoning, right beside the names.
+	]]
 	for _, line in ipairs(self:PickerHeader(item)) do
 		table.insert(options, { kind = "description", text = line, info = true, disabled = true })
 	end
@@ -196,12 +230,14 @@ function UI:PickerOptions(item)
 		end
 	end
 
+	-- The list's only line, under a spacer, above what to do instead of giving it to a name.
 	table.insert(options, { kind = "spacer", disabled = true })
 	table.insert(options, { kind = "separator", separator = true, disabled = true })
 	local disenchant = DisenchantOption(item)
 	if disenchant then
 		table.insert(options, disenchant)
 	end
+	-- Keep Item clears the name and unticks the row, the same as unticking its checkbox.
 	table.insert(options, {
 		kind = "choice",
 		text = L["PICKER_KEEP_OPTION"],
@@ -209,6 +245,10 @@ function UI:PickerOptions(item)
 		selected = (item.pinned and not item.recipient) and true or false,
 	})
 
+	--[[
+		Rescan for Better Match, a targeted search for this one item. Left out where it cannot
+		help (UI:RescanCanHelp), since the press would spend a /who on names nobody could pick.
+	]]
 	if self:RescanCanHelp(item) then
 		table.insert(options, {
 			kind = "action",
@@ -217,6 +257,7 @@ function UI:PickerOptions(item)
 		})
 	end
 
+	-- Never Give Away puts the item on the never-give list (ns.Bags:NeverGive), which says so in chat.
 	table.insert(options, {
 		kind = "action",
 		text = L["NEVER_GIVE_AWAY"],
@@ -226,12 +267,14 @@ function UI:PickerOptions(item)
 	return options
 end
 
+-- The short note on a name's right, gray, and what hovering it says.
 local NOTES = {
 	refused = { tag = "PICKER_TAG_REFUSED", description = "PICKER_NOTE_REFUSED_DESCRIPTION" },
 	held = { tag = "PICKER_TAG_HAS_ONE", description = "PICKER_NOTE_HAS_ONE_DESCRIPTION" },
 	recent = { tag = "PICKER_TAG_RECENT", description = "PICKER_NOTE_RECENT_DESCRIPTION" },
 }
 
+-- One name in the picker: class-colored, its level, and on its right the note that applies to it, if any.
 function UI:AddCandidateOption(options, item, person)
 	local held = not person.alt and MatchList:AssignedTo()[person.name] and MatchList:AssignedTo()[person.name] ~= item
 	local refused = not ns.Fairness:IsReachable(person.name)
@@ -248,7 +291,11 @@ function UI:AddCandidateOption(options, item, person)
 	local current = item.recipient
 	local selected = (current and not current.disenchant and current.name == person.name) and true or false
 
-	-- No class word: the color says it. The note hides on the picked name; its tooltip still explains.
+	--[[
+		No class word: the name is already class-colored, and the color says it. Every name is a
+		choice, so each keeps the check's room on the left and the names line up, noted or not. The
+		note sits on the right, gray, except on the picked name; its tooltip still says what it means.
+	]]
 	table.insert(options, {
 		kind = "choice",
 		text = ("%s " .. GetColor("MUTED") .. "(%d)|r"):format(ns.ColorName(person.name, person.class), person.level),
@@ -261,7 +308,11 @@ function UI:AddCandidateOption(options, item, person)
 	})
 end
 
--- The disenchant icon tells dust from a gift: the enchanter can also be the alt an item was matched to.
+--[[
+	What a row's dropdown reads once it holds somebody: the name class-colored, then its level. A
+	row going to your enchanter leads with the disenchant icon, because the same character can
+	also be an alt the item was matched to and the name alone cannot tell the two apart.
+]]
 function UI:RecipientLabel(who)
 	local label = ("%s " .. GetColor("MUTED") .. "(%d)|r"):format(ns.ColorName(who.name, who.class), who.level or 0)
 	if who.disenchant then
@@ -280,13 +331,14 @@ function UI:OpenPicker(row)
 	end)
 end
 
--- Off the frame, so Tests/ can drive it.
+-- What a picked entry does, off the frame so the tests can drive it.
 function UI:PickerSelect(item, option)
 	if option.findForItem then
 		self:FindRecipientsForItem(item)
 		return
 	end
 	if option.neverGive then
+		-- The never-give list's helper, guarded so the entry is harmless on a build without it.
 		if ns.Bags and ns.Bags.NeverGive then
 			ns.Bags:NeverGive(item.itemID)
 		end
@@ -297,8 +349,10 @@ end
 
 function UI:SetRecipient(item, who)
 	--[[
-		The pick is never refused. It takes its name off an allocator-filled row, but a name on another
-		hand-set row stays there too: both go.
+		THE PLAYER'S PICK IS NEVER REFUSED, AND IT ALWAYS STANDS. A name already on a row the
+		allocator filled is taken from it; a name on another row the player set by hand stays
+		there too, so both go to them. A name the server bounced earlier is theirs to retry. The
+		picker's notes state these facts; they are not gates.
 	]]
 	if who and not who.alt then
 		local other = MatchList:AssignedTo()[who.name]
@@ -307,7 +361,10 @@ function UI:SetRecipient(item, who)
 		end
 	end
 
-	-- MatchList:Assign rebuilds only what it decided; Keep Item pins too, "nobody" being the choice.
+	--[[
+		Pinned because a player chose it: MatchList:Assign rebuilds only what it decided itself. Keep Item
+		included, where "nobody" is the choice.
+	]]
 	item.pinned = true
 
 	if who then
@@ -316,12 +373,18 @@ function UI:SetRecipient(item, who)
 		item.recipient, item.send = nil, false
 	end
 
+	-- Every row the player has not set is decided again around the pick, so none is left empty.
 	self:Assign()
 end
 
 --[[
-	Unticking pins the row, recipient and all: the tick is the last thing between an item and a
-	stranger's mailbox, so no rebuild may re-tick it.
+	The checkbox, live on every row Distribute could mail (UI:CanTick); UI:Refresh dims the rest.
+	Every row starts ticked by design: the tick means give this away, so no row needs ticking
+	before it is searched for, and an untick is never undone by a search or rescan. Unticking is
+	the player's keep: it pins the row, recipient and all, because the tick is the last thing
+	between an item and a stranger's mailbox and a rebuild that re-ticks it has overridden them.
+	Ticking a row with a name sends it to that name, still pinned; ticking a bare row unpins it
+	and the allocator runs, so it is matched like any other.
 ]]
 function UI:ToggleRow(item, checked)
 	if not item then

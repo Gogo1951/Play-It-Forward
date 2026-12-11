@@ -20,12 +20,15 @@ local CLICKABLE = { choice = true, action = true, value = true }
 -- Recipient Picker
 --------------------------------------------------------------------------------
 
+-- A rolled dropdown: one /who returns ~49 names, more than UIDropDownMenu handles gracefully.
 ns.Picker = {}
 local Picker = ns.Picker
 
 --[[
-	Escape hides every UISpecialFrames entry, and closing the window stops a run, so the window is
-	off the list while a dropdown is open. Back a frame later: Escape's own walk would reach it.
+	Escape hides every shown UISpecialFrames entry at once, so while the list is open the window
+	it drops from leaves the list and Escape closes the list alone. Closing the window stops a mail
+	run and drops the search plan, which one Escape meant for a dropdown must not do. Back a frame
+	later: Escape's own walk would reach it.
 ]]
 local function DropMainWindow()
 	for index = #UISpecialFrames, 1, -1 do
@@ -131,8 +134,10 @@ function Picker:Entries(anchor, options, onSelect)
 			end
 			if not option.disabled then
 				--[[
-					Pick, then close: on WoW Forever hiding the list first left Rescan for Better
-					Match's SendWho blocked (issue #16). keepOpen stops the kit hiding it early.
+					The pick runs before the list closes, never after. "Rescan for Better Match"
+					sends SendWho straight from this click, and on WoW Forever hiding the list first
+					left the call blocked (issue #16). The Find Recipients button, which works, sends
+					with nothing hidden in between. keepOpen stops the kit hiding it early.
 				]]
 				entry.keepOpen = true
 				entry.onClick = function()

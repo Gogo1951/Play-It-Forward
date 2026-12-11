@@ -1,8 +1,11 @@
 --[[
-	Where /who looks, and when it stops. The plan never grows: a capped answer is chased only by
-	the class and zone queries already on it. An answer under the cap is everybody online at
-	those levels, so nothing narrower inside them is asked again, and the plan is abandoned once
-	no gift is left unmatched.
+	Where /who looks, and when it stops looking.
+
+	The plan never grows: a capped answer is chased only by the class and zone queries
+	already on it. It shrinks instead -- an answer under the cap is everybody online at
+	those levels, so nothing narrower inside them is asked again. And the plan is
+	abandoned the moment no gift is left unmatched, because one level 21 mage can receive
+	the cloak as well as forty of them can.
 ]]
 
 local Harness = require("Harness")
@@ -38,7 +41,10 @@ test("only the player's own faction's zones are offered", function()
 	local ns = load()
 	local found = names(ns.Data.ZonesFor(2, 5))
 
-	-- /who is same-faction, so a Horde starting zone could never answer.
+	--[[
+		/who is same-faction, so a Horde starting zone can never answer an Alliance
+		query. Offering one is a press that could not have worked.
+	]]
 	check(contains(found, "Elwynn Forest"), "Alliance starting zone offered")
 	check(not contains(found, "Durotar"), "Horde starting zone not offered")
 	check(not contains(found, "Tirisfal Glades"), "nor the other one")
@@ -82,7 +88,10 @@ test("an area the client has no name for is skipped", function()
 	check(contains(found, "Loch Modan"), "the named zones beside it still come back")
 end)
 
--- WoW Forever's client reports itself as Retail; the TOC's Camelot flavor must win, or it reads as Wrath.
+--[[
+	WoW Forever's client reports itself as Retail, so a flavor guessed from the client reads it as
+	Wrath: Northrend zones and death knights. The TOC names it Camelot, Classic Era data.
+]]
 test("WoW Forever searches and matches as Classic Era", function()
 	Stub.flavor = "Camelot"
 	local ok, ns = pcall(load)
@@ -96,7 +105,10 @@ test("WoW Forever searches and matches as Classic Era", function()
 	check(contains(ns.Matcher:Classes(), "SHAMAN"), "but Forever's dwarf shamans are Alliance")
 end)
 
--- Each press is one zone, so a band mid-range in a zone beats one at its edge.
+--[[
+	Ordering is what decides how many presses this takes, since each press is one zone.
+	A band sitting in the middle of a zone's range should beat one clinging to its edge.
+]]
 test("the best zone for a band comes first", function()
 	local ns = load()
 	local found = names(ns.Data.ZonesFor(21, 22))
@@ -107,7 +119,10 @@ test("the best zone for a band comes first", function()
 		"a zone centered near 21 leads, got " .. tostring(found[1])
 	)
 
-	-- Hillsbrad (20-31) covers 21-22 only at its edge, so it comes behind the others.
+	--[[
+		Hillsbrad covers 21-22 too, but only just: its range is 20-31, so a level 21 is
+		somebody who arrived this morning. It belongs in the list and behind the others.
+	]]
 	local hillsbrad
 	for index, name in ipairs(found) do
 		if name == "Hillsbrad Foothills" then
@@ -135,8 +150,11 @@ end)
 --------------------------------------------------------------------------------
 
 --[[
-	The plan's shape: leveling zones first, where the people who will use a gift are; bare levels
-	behind. Zones arrive lumped into one query (see Tests/Query-Building.lua).
+	Which zones lead is the zone table's job and is checked above. This is about the
+	shape of the plan: the leveling zones first, because that is where the people who
+	will use a gift are; bare levels behind them as the fallback. Zones arrive lumped into
+	one query, so their label names a count rather than a place -- see
+	Tests/Query-Building.lua.
 ]]
 test("the first query asks the zones, and bare levels come after", function()
 	local ns = load()
@@ -223,8 +241,9 @@ test("the server's total marks an answer as capped even under fifty", function()
 end)
 
 --[[
-	Rescan for Better Match asks for its class in its leveling zones, then anywhere; leading with
-	the bare query would repeat what the main button sent.
+	Rescan for Better Match exists to ask for the class it names; leading with the
+	bare query would only repeat what the main button already sent. The class out in its
+	leveling zones goes first, and the class anywhere is the fallback behind it.
 ]]
 test("a targeted plan asks the class in its zones before anywhere", function()
 	local ns = load()
@@ -245,7 +264,11 @@ test("bands take turns rather than one running to exhaustion", function()
 	ns.fire("WHO_LIST_UPDATE")
 	local second = ns.Who:Peek()
 
-	-- Two bands with nothing in common alternate, rather than one running to exhaustion first.
+	--[[
+		A bag holding a level 24 cloak and a level 48 sword has two bands with nothing in
+		common. Running one to exhaustion first means five presses before the other item
+		is looked at once.
+	]]
 	check(first ~= second, "the second press looks somewhere else")
 	check(not (first:find("21%-22") and second:find("21%-22")), "and at the other band: " .. first .. " / " .. second)
 end)
@@ -287,8 +310,12 @@ local function bagWithOneCloak(ns)
 end
 
 --[[
-	The button stays dead for the full /who throttle, not until the answer lands: Who:Step refuses
-	a query inside that window, and an answer often arrives in under a second.
+	The button is dead for the length of the /who throttle after a press.
+
+	Not decoration: Who:Step refuses a query inside that window and the only sign was a
+	line of status text, so the button looked live and did nothing. Held for the full
+	throttle rather than until the answer lands, because an answer often comes back in
+	well under a second and the server would still refuse the next press.
 ]]
 test("pressing Find Recipients locks the button while the throttle runs", function()
 	local ns = load()
@@ -308,7 +335,11 @@ test("the lock outlasts the answer", function()
 	Stub.whoResults = { { name = "Agathe", level = 18, class = "MAGE" } }
 	ns.fire("WHO_LIST_UPDATE")
 
-	-- The query callback and _assign both call _syncFindButton; neither may relight the button early.
+	--[[
+		Everything downstream of an answer calls _syncFindButton -- the query callback and
+		_assign both do -- and either would put a live-looking label back on a button the
+		server will still refuse.
+	]]
 	equal(ns.UI.frame.findButton:IsEnabled(), false, "still dead after the results arrive")
 	equal(ns.UI.frame.findButton.shownText, ns.L["BUTTON_SEARCHING"], "still saying so")
 end)
@@ -324,7 +355,10 @@ test("the button comes back when the throttle is up", function()
 	equal(ns.UI.frame.findButton.shownText, ns.L["BUTTON_FIND_RECIPIENTS"], "and offering another look")
 end)
 
--- A lock shorter than the throttle hands back a press the server refuses; longer sits idle.
+--[[
+	One number, in Recipients-Who.lua. A lock shorter than the throttle hands back a
+	press the server refuses; longer, and it sits idle for no reason.
+]]
 test("the lock lasts exactly as long as the throttle", function()
 	local ns = load()
 	bagWithOneCloak(ns)
@@ -354,14 +388,23 @@ test("finding a recipient ends the search", function()
 	equal(ns.UI:Items()[1].recipient.name, "Agathe", "the item found somebody")
 	equal(ns.Who:Remaining(), 0, "and the search stopped rather than counting down")
 
-	-- Still locked: the timer, not the answer, restores the final label.
+	--[[
+		The button is still locked here: it holds for the whole /who throttle rather than
+		until the answer lands. Its final label is what the timer restores.
+	]]
 	Stub.FireTimers()
 	equal(ns.UI.frame.findButton.shownText, ns.L["BUTTON_FIND_RECIPIENTS"], "the button keeps its one name")
 end)
 
 --[[
+	Abandoning a query must not abandon its cleanup.
+
 	An abandoned query must still run EndQuery when its answer lands, or SetWhoToUi stays true
 	and Blizzard's Who panel is left standing after our window closes.
+
+	The panel is the observable here because it is the symptom. The stub raises it by
+	hand the way the client does when results arrive, and EndQuery is the only thing in
+	the add-on that puts it away again.
 ]]
 test("a query abandoned mid-flight still cleans up after itself", function()
 	local ns = load()
@@ -385,9 +428,13 @@ test("a query abandoned mid-flight still cleans up after itself", function()
 end)
 
 --[[
-	The Who panel must never hear a query answered: the stock UI opens it on WHO_LIST_UPDATE, and
-	as a UIPanel it closes MailFrame, ending the mailbox interaction. Hiding it afterward is too
-	late, so the frame's registration is lifted for the life of one query and put back after.
+	THE WHO PANEL MUST NEVER LEARN A QUERY ANSWERED. The stock UI opens it on
+	WHO_LIST_UPDATE, and the panel is a UIPanel: opening it over an open mailbox makes
+	the panel manager close MailFrame, whose OnHide ends the mailbox interaction --
+	pressing Find Recipients at a mailbox closed the mailbox. Hiding the panel after
+	reading results (above) is the safety net, not the fix: by then the mailbox is gone.
+	So the frame's WHO_LIST_UPDATE registration is lifted for the life of one query and
+	put back on the way out, the old WhoLib approach.
 ]]
 test("the Who panel never hears a query answered", function()
 	local ns = load()
@@ -415,8 +462,9 @@ test("an unanswered query still gives the panel its ears back", function()
 end)
 
 --[[
-	Forever's Retail-based UI opened the panel with FriendsFrame and WhoFrame both deaf, so the
-	listeners are asked of the client, not named. All are quieted but the add-on's own dispatcher.
+	Forever's Retail-based UI opened the panel over the mailbox with FriendsFrame and WhoFrame both
+	deaf, so the listeners are asked of the client, not named. Every one is quieted but the add-on's
+	own dispatcher, which is how the answer gets read at all.
 ]]
 test("a listener with no name is quieted too, and the add-on's own frame never is", function()
 	local ns = load()
@@ -481,7 +529,10 @@ test("a fresh plan sends again once the abandoned query has landed", function()
 	equal(#Stub.whoQueries, 2, "and its query actually went out")
 end)
 
--- The X calls Who:Clear: nothing may be assigned into a closed window.
+--[[
+	The same thing by the route a player takes: the X on the window, which calls
+	Who:Clear. Nothing may be assigned into a window they have closed.
+]]
 test("closing the window mid-search leaves no Who panel and no assignment", function()
 	local ns = load()
 	bagWithOneCloak(ns)
@@ -497,7 +548,11 @@ test("closing the window mid-search leaves no Who panel and no assignment", func
 	equal(ns.UI:Items()[1].recipient, nil, "and the closed window took no recipient")
 end)
 
--- Escape reaches the frame through UISpecialFrames, which only calls Hide, never UI:Close.
+--[[
+	Escape closes the window, the way it closes every other window the game opens. It
+	reaches the frame through UISpecialFrames, which only calls Hide and never touches
+	UI:Close -- so this is what the client does, name lookup and all.
+]]
 local function pressEscape()
 	for _, name in ipairs(UISpecialFrames) do
 		local frame = _G[name]
@@ -518,7 +573,11 @@ test("the window is registered for Escape", function()
 	check(not ns.UI.frame:IsShown(), "and it closes")
 end)
 
--- Escape skips UI:Close, so the closing work hangs off OnHide; a plan left standing would assign unseen.
+--[[
+	The whole reason the closing work hangs off OnHide rather than off the X: Escape
+	skips UI:Close entirely, and a plan left standing behind a closed window would
+	assign recipients into a window nobody is looking at.
+]]
 test("Escape stops the search the same way the X does", function()
 	local ns = load()
 	bagWithOneCloak(ns)
@@ -566,7 +625,10 @@ test("an empty answer from the zones leaves the fallback standing", function()
 	equal(ns.Who.plan[#ns.Who.plan].zones, nil, "the bare query among it")
 end)
 
--- Nobody online at those levels: every narrower query would answer the same, so the next press starts fresh.
+--[[
+	Nobody at all online at those levels, and the server said so. Every narrower query
+	would answer the same silence, so the next press starts fresh instead.
+]]
 test("an empty bare answer under the cap ends the search", function()
 	local ns = load()
 	bagWithOneCloak(ns)
@@ -598,7 +660,8 @@ end)
 
 --[[
 	Observed on Forever 1.60.1: /who answers with both factions, and mail to the other side comes
-	back "Target is unfriendly.", so it never reaches a pool.
+	back "Target is unfriendly." Mail does not cross factions, so the other side never reaches a
+	pool.
 ]]
 local function answer(ns, results)
 	local found
@@ -631,7 +694,10 @@ test("a /who result from the other faction is dropped", function()
 	equal(ns.Who:ResultStats().otherFaction, 1, "and counted for the roster report")
 end)
 
--- A wrong drop loses a recipient for good; a wrong keep costs one refused send. So an unplaceable race stays.
+--[[
+	A wrong drop loses a recipient for good; a wrong keep costs one refused send, which the
+	mailer moves past. So anything the race table cannot place stays.
+]]
 
 test("a race that cannot be placed is kept", function()
 	local ns = load()

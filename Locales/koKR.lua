@@ -8,7 +8,7 @@ end
 --------------------------------------------------------------------------------
 
 L["ADDON_TITLE"] = "Play It Forward"
-L["ADDON_SHORT_NAME"] = "Play It Forward"
+L["ADDON_SHORT_NAME"] = "PIF"
 -- The mail window's title, followed by " // " and ADDON_SHORT_NAME.
 L["WINDOW_TITLE"] = "나눠 주기 창"
 L["CHAT_LOADED"] =
@@ -20,10 +20,10 @@ L["CHAT_OPTIONS_IN_COMBAT"] = "안전을 위해 전투 중에는 설정 창을 �
 --------------------------------------------------------------------------------
 
 --[[
-	Captions on the window's Gear and Consumables ticks, the twins of Distribute Gear and Distribute
-	Consumables. Shorter than the panel's labels because the bar is narrow; the tooltips, the kind
-	ticks and the dropdown values are the panel's own strings, so a setting is never explained two
-	ways.
+	Captions on the window's Gear and Consumables ticks, the twins of the What to Give Away page's
+	Enable Gear Gifts and Enable Consumable Gifts. Shorter than the panel's labels because the bar is
+	narrow; the tooltips, the kind ticks and the dropdown values are the panel's own strings, so a
+	setting is never explained two ways.
 ]]
 L["WINDOW_GEAR_LABEL"] = "장비"
 L["WINDOW_CONSUMABLES_LABEL"] = "소모품"
@@ -48,8 +48,9 @@ L["BUTTON_NEEDS_MAILBOX"] = "우편함을 열어야 함"
 L["BUTTON_STOP"] = "중지"
 
 --[[
-	The search behind Find Recipients. SendWho only answers a real button press, so a blocked call
-	is explained instead of reading as a dead press.
+	The search behind Find Recipients, filed here with that button rather than under Distributing:
+	nothing is being sent when it prints. SendWho only answers from a real button press, so a
+	blocked call is explained instead of reading as a dead press.
 ]]
 -- From Rescan for Better Match, pressed while the last search is still out or throttled.
 L["WHO_WAIT"] =
@@ -59,6 +60,7 @@ L["WHO_BLOCKED"] =
 
 -- The menu the gift tab on Blizzard's mail frame opens on hover.
 L["REOPEN_MENU_OPEN"] = "나눠 주기 창 열기"
+L["REOPEN_MENU_CLOSE"] = "나눠 주기 창 닫기"
 L["REOPEN_MENU_OPTIONS"] = "%s 설정"
 -- The row that puts the window back beside the mail frame at its first size.
 L["REOPEN_MENU_RESET_POSITION"] = "창 위치 초기화"
@@ -95,16 +97,10 @@ L["SECTION_SENT"] = "보냄"
 	moves to its own Disenchant section only when Disenchant Unmatched Gear is on.
 
 	ONE KEY FOR TWO SURFACES, the section band and the row label, so the one word cannot drift.
-	Every other section and row pair says something different on each ("Pending Match" over rows
-	that read "No Recipient").
+	Pending Match and Stats Couldn't Be Read share their section keys with their rows the same way.
 ]]
 
 L["WINDOW_KEPT"] = "보관"
-
--- Row labels are Title Case, like the dropdown's own actions.
-L["ROW_NO_RECIPIENT"] = "받을 사람 없음"
--- The section band's words, reordered as a row label, so one state is not named two ways.
-L["ROW_UNREADABLE"] = "능력치 읽기 실패"
 
 L["PICKER_KEEP_OPTION"] = "아이템 보관"
 L["PICKER_NONE_IN_RANGE"] = "레벨 범위에 아무도 없습니다. 받을 사람 찾기를 누르세요."
@@ -154,6 +150,7 @@ L["TOOLTIP_RECIPIENT_KEPT"] = "원하는 직업이 없어 가방에 남겨 둡�
 L["TOOLTIP_RECIPIENT_DISENCHANT"] = "아무도 쓸 수 없어 마력 추출을 위해 %s에게 보냅니다."
 
 -- The row's tick box. Every row starts ticked; unticking keeps the item, and stays unticked.
+L["TOOLTIP_CHECK_TITLE"] = "선물하기"
 L["TOOLTIP_CHECK_SEND"] = "나눠 주기를 누르면 보냅니다. 보관하려면 체크를 해제하세요."
 L["TOOLTIP_CHECK_WAITING"] =
 	"검색으로 누군가를 찾는 즉시 배정됩니다. 보관하려면 체크를 해제하세요."
@@ -184,7 +181,7 @@ L["MAIL_DISTRIBUTING"] = "아이템 %d개를 보내려면 각 확인 창에서 �
 L["MAIL_ITEM_MOVED"] =
 	"다시 검사하려면 받을 사람 찾기를 누르세요. 가방에서 %s의 위치가 바뀌었습니다."
 -- Named rather than dropped quietly: a silent skip looks like the row was never ticked.
-L["MAIL_ALREADY_HAS_ONE"] = "%s: 다른 사람을 고르세요. %s 님이 이미 하나 받습니다."
+L["MAIL_ALREADY_HAS_ONE"] = "%s의 받는 사람을 다시 고르세요. %s 님이 이미 하나 받습니다."
 L["MAIL_NOT_AT_MAILBOX"] = "나머지를 보내려면 우편함으로 돌아가 나눠 주기를 누르세요."
 L["MAIL_MAILBOX_CLOSED"] =
 	"나머지를 보내려면 우편함을 열고 나눠 주기를 누르세요. 도중에 우편함이 닫혔습니다."
@@ -250,7 +247,10 @@ L["OPTIONS_WELCOME"] = "환영 메시지 사용"
 L["OPTIONS_WELCOME_DESCRIPTION"] = "접속할 때 버전과 설정 안내를 표시합니다."
 
 L["OPTIONS_FEATURES_HEADER"] = "기능"
--- The root panel's Features switches: Enable and each feature's name.
+-- The root panel's Features switches name each feature; each feature's own page switches it with Enable.
+L["OPTIONS_FEATURE_GEAR"] = "장비 선물"
+L["OPTIONS_FEATURE_CONSUMABLES"] = "소모품 선물"
+L["OPTIONS_FEATURE_SHARE"] = "휘장 공유"
 L["OPTIONS_ENABLE_GEAR"] = "장비 선물 사용"
 L["OPTIONS_ENABLE_CONSUMABLES"] = "소모품 선물 사용"
 L["OPTIONS_ENABLE_SHARE"] = "휘장 공유 사용"
@@ -274,9 +274,7 @@ L["OPTIONS_GIVE_AWAY_INTRO"] =
 	"다른 플레이어에게 무엇을 나눠 줄지 고르세요. 장비와 소모품은 나눠 주기 창 위쪽에서도 언제든 바꿀 수 있습니다."
 L["OPTIONS_MAX_RARITY_DESCRIPTION"] =
 	"제공할 최고 희귀도입니다. 이보다 높은 것은 목록에 나오지 않으므로 좋은 전리품을 실수로 보낼 일이 없습니다."
-L["OPTIONS_DISTRIBUTE_GEAR"] = "장비 나눠 주기"
 L["OPTIONS_DISTRIBUTE_GEAR_DESCRIPTION"] = "착용 시 귀속되는 무기와 방어구를 제공합니다."
-L["OPTIONS_DISTRIBUTE_CONSUMABLES"] = "소모품 나눠 주기"
 L["OPTIONS_DISTRIBUTE_CONSUMABLES_DESCRIPTION"] =
 	"레벨이 지나 쓰지 않는 저레벨 음식, 음료, 물약, 두루마리, 오일, 숫돌을 제공합니다."
 --[[
@@ -292,7 +290,7 @@ L["OPTIONS_CONSUMABLE_GAP_DESCRIPTION"] =
 	"소모품을 여분으로 치기까지 그 레벨을 얼마나 넘어야 하는지 정합니다. 20 이상이면 35레벨 물은 55레벨에 도달할 때 제공됩니다. 모든 소모품은 레벨과 상관없이 가방의 모든 소모품을 제공합니다."
 
 --[[
-	One switch per kind, drawn under Distribute Consumables and again in the mail window from
+	One switch per kind, drawn under Enable Consumable Gifts and again in the mail window from
 	ns.CONSUMABLE_KIND_STRINGS, so both surfaces use these words. Concepts, not game names.
 ]]
 L["OPTIONS_KIND_FOOD"] = "음식"
@@ -553,7 +551,6 @@ L["OPTIONS_GENEROSITY_ITEM_LEVELS"] = "아이템 레벨"
 L["OPTIONS_GENEROSITY_VALUE"] = "골드 가치"
 
 -- Sharing the tally with nearby players.
-L["OPTIONS_SHARE_STATS"] = "베풂의 휘장 공유"
 L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
 	"도시와 여관에서 근처 플레이어가 내 툴팁에서 합계를 볼 수 있습니다. 끄면 공유가 멈추지만 다른 사람의 합계는 계속 보이며, 내 합계는 어느 쪽이든 계속 집계됩니다."
 

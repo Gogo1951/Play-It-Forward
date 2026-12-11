@@ -4,14 +4,22 @@ local L = ns.L
 ns.Distributor = {}
 local Distributor = ns.Distributor
 
--- One SendMail at a time, advanced by its result event. Blizzard's non-friend confirm is never auto-clicked.
+--[[
+	Serialized, event-driven mailer. SendMail cannot be looped: one send goes out, then the run
+	waits for MAIL_SUCCESS or MAIL_FAILED before advancing. Mailing a non-friend arms Blizzard's
+	"might be someone you don't know" confirm, which is never auto-clicked.
+]]
 
 -- Display only: SendMail takes the bare name, and an escape sequence would address it to nobody.
 local function RecipientOf(job)
 	return ns.ColorName(job.recipient, job.class)
 end
 
--- Classic Era has no SendMailBodyEditBox; its body is MailEditBox:GetEditBox(). Picked by availability, never flavor.
+--[[
+	The body box, under whichever name this client keeps it. SendMailBodyEditBox is the retail
+	name; on Classic Era that global is nil and the body lives behind MailEditBox:GetEditBox(), so the
+	To and Subject boxes fill while the body stays empty. Picked by availability, never by flavor.
+]]
 local function MailBodyBox()
 	if MailEditBox and MailEditBox.GetEditBox then
 		local ok, box = pcall(MailEditBox.GetEditBox, MailEditBox)
@@ -36,7 +44,11 @@ local function FillMailPanel(job)
 	Fill(MailBodyBox(), job.body)
 end
 
--- Ours, else the item name the attach wrote, else the link's name: the server wants a subject.
+--[[
+	The subject a letter goes out under. Ours when the job carries one; otherwise the item name
+	the client wrote into the box on attach, which is what a hand-sent parcel would carry. The
+	server wants a subject, so the bare item name from the link is the last resort.
+]]
 local function SubjectOf(job)
 	if job.subject then
 		return job.subject
@@ -73,7 +85,10 @@ Distributor.onProgress = nil -- optional UI callback(done, total, job, ok)
 Distributor.onDone = nil -- optional UI callback(done, total, skipped)
 Distributor.onStateChange = nil -- optional UI callback(), whenever IsRunning flips
 
--- Run-level, unlike busy (one send in flight, false while a failure settles): true until the run finishes, stops or pauses.
+--[[
+	Run-level, unlike busy, which covers one send in flight and drops during the failure settle.
+	True from Start until the run finishes, stops, or pauses with jobs still queued.
+]]
 Distributor.running = false
 
 -- Stop lets the letter in hand finish; stopped keeps that run's count for the status line until the next run.
@@ -135,12 +150,23 @@ local function OnMailFailed()
 end
 ns.On("MAIL_FAILED", OnMailFailed)
 
--- Refusals without the ERR_MAIL prefix; a missed one sits out the full timeout. Named, not quoted, for every locale.
+--[[
+	Refusals a send can earn that do not carry the ERR_MAIL prefix. ERR_PLAYER_WRONG_FACTION
+	("Target is unfriendly.") comes from mailing a /who result of the other faction: missed, it
+	sits out the full timeout and blames a confirm nobody was shown. Named, not quoted, so it
+	matches in every locale; a name this client lacks adds nothing.
+]]
 local OTHER_MAIL_ERRORS = { "ERR_PLAYER_WRONG_FACTION" }
 
 --[[
-	From the client's own strings, so every locale matches; format-specifier strings arrive filled
-	in and are skipped. On Distributor because the event-log filter must ask the handler's question.
+	Every mail refusal the client knows about, collected from its own ERR_MAIL* strings rather than
+	listed, since a hardcoded English sentence would never fire on another locale. Strings carrying
+	a format specifier are skipped -- they arrive with the placeholder filled in, so an exact
+	comparison never matches. A skipped error is a missed catch, never a wrong one.
+
+	ON THE DISTRIBUTOR RATHER THAN FILE-LOCAL, because the diagnostics event-log filter classifies
+	UI_ERROR_MESSAGE with it: the filter has to ask the same question the live handler asks, or the
+	log suppresses a firing this file acted on and says nothing about it.
 ]]
 local mailErrors
 function Distributor:IsMailError(message)
@@ -166,10 +192,18 @@ function Distributor:IsMailError(message)
 	return mailErrors[message] or false
 end
 
--- Never counts toward the abort: it says nothing about the run, and an unplaced /who yields them back to back.
+--[[
+	A wrong-faction refusal skips that one recipient without counting toward the two-error abort:
+	it says nothing about the run, and a /who the faction filter could not place produces them
+	back to back.
+]]
 local RECIPIENT_ONLY_ERRORS = { ERR_PLAYER_WRONG_FACTION = true }
 
--- A refused alt is forgotten too, or a deleted one is offered first every session; a live one re-records at login.
+--[[
+	A refused alt is forgotten as well as marked: a deleted or renamed character stays recorded
+	for good otherwise, and is offered first every session after. One that still exists records
+	itself again at its next login.
+]]
 local function MarkRefused(job)
 	ns.Fairness:MarkUnreachable(job.recipient)
 	if job.alt then
@@ -178,8 +212,13 @@ local function MarkRefused(job)
 end
 
 --[[
-	SendMail can be refused with neither result event. Inside the settle window the UI error only
-	marks the recipient: MAIL_FAILED already counted that failure.
+	A refusal the server reports as a UI error rather than MAIL_FAILED: SendMail can be rejected
+	without either result event, leaving the run to sit out its full timeout over an item that
+	never left the bag. Guarded on a send being in flight and on the message being one of the
+	client's own mail errors, since UI_ERROR_MESSAGE carries everything from standing too far away.
+
+	Inside the settle window after a failure, the same refusal's UI error only marks that send's
+	recipient: the failure was already counted and printed when MAIL_FAILED resolved it.
 ]]
 local function OnUiErrorMessage(_, message)
 	local inFlight = Distributor.busy and Distributor._current
@@ -191,7 +230,10 @@ local function OnUiErrorMessage(_, message)
 	if not errorName then
 		return
 	end
-	-- Only once the job reached SendMail: a refusal during the attach is about the item.
+	--[[
+		A name the server will not take now will not start working later in the same session. Only
+		once the job reached SendMail: a refusal during the attach is about the item.
+	]]
 	if inFlight then
 		if inFlight._sent then
 			MarkRefused(inFlight)
@@ -213,8 +255,9 @@ ns.On("UI_ERROR_MESSAGE", OnUiErrorMessage)
 -- job = { bag, slot, uid, link, recipient, level, class, alt, subject, body }
 function Distributor:Start(jobs)
 	--[[
-		A held send's late result would credit the new run's first job. One more RESULT_TIMEOUT
-		only: an unconfirmed send never answers, and must not lock Distribute.
+		A send still awaiting its result holds the next run back, or that result would be credited
+		to the new run's first job. For one more RESULT_TIMEOUT only: a send the player never
+		confirmed produces no result at all, and must not lock Distribute until the mailbox closes.
 	]]
 	if self.busy or (self._awaiting and GetTime() - (self._awaitingSince or 0) < RESULT_TIMEOUT) then
 		ns:PrintMessage(L["MAIL_STILL_SENDING"])
@@ -241,7 +284,10 @@ function Distributor:Start(jobs)
 end
 
 function Distributor:Stop()
-	-- A send in flight still lands; holding it lets Result credit it after the stop.
+	--[[
+		A send already in flight still lands, so its result event is still coming. Holding the job
+		is what lets Result put its recipient on cooldown after the run is over.
+	]]
 	if self.busy then
 		self._awaiting, self._awaitingSince = self._current, GetTime()
 	end
@@ -337,8 +383,10 @@ function Distributor:Next()
 	end -- 2 = Send Mail
 
 	--[[
-		CHECK BEFORE TOUCHING THE ITEM: with the Send Mail panel closed, UseContainerItem uses the
-		item instead of attaching it (a consumable is drunk). Checking after can only report the damage.
+		CHECK BEFORE TOUCHING THE ITEM, and never move this below the call. UseContainerItem
+		only attaches while Blizzard's own Send Mail panel is visible; with it closed the
+		identical call uses the item instead -- a green raises "you must be level X", and a
+		consumable is simply drunk. Verifying after the call can only report the damage.
 	]]
 	if not (SendMailFrame and SendMailFrame:IsShown()) then
 		self.busy = false
@@ -350,19 +398,35 @@ function Distributor:Next()
 	if ClearSendMail then
 		pcall(ClearSendMail)
 	end
-	-- Emptied so the attach writes this item's name; a stale subject would carry onto an alt's letter.
+	--[[
+		Emptied so the attach writes this item's name: the client only fills an empty subject box,
+		and the last letter's subject would otherwise carry over to a letter for your own alt.
+	]]
 	if SendMailSubjectEditBox and SendMailSubjectEditBox.SetText then
 		pcall(SendMailSubjectEditBox.SetText, SendMailSubjectEditBox, "")
 	end
 
-	-- Stack size now: by MAIL_SUCCESS the slot is stale, and a stack of 20 would tally as one.
+	--[[
+		Stack size captured here, through the same shim Features/Scan-Bags.lua reads: by MAIL_SUCCESS
+		the slot is stale, so a stack of 20 waters would tally as one item. It travels with the job
+		to Generosity:RecordSend.
+	]]
 	local slotInfo = ns.GetItemInfoC(job.bag, job.slot)
 	job._count = (slotInfo and slotInfo.stackCount) or 1
 
-	-- Guarded: a throw before the timer is armed leaves busy set with nothing to clear it until a reload.
+	--[[
+		GUARDED LIKE EVERY OTHER CLIENT CALL IN THIS FUNCTION. Between busy going true and the
+		result timer being armed below, a throw unwinds with busy still set and no timer to clear
+		it -- a state no event recovers from, so the run is stuck until a reload. A failed attach
+		and a thrown attach are the same outcome to the player, so they share one exit.
+	]]
 	local attached = pcall(C_Container.UseContainerItem, job.bag, job.slot) -- attaches to first open mail slot
 
-	-- An in-call UI error may already have failed the job and armed the settle; carrying on would finish twice.
+	--[[
+		A refusal can arrive as a UI error inside that call, and OnUiErrorMessage has already
+		failed the job and armed the settle step that moves the run on. Carrying on here would
+		finish the run a second time.
+	]]
 	if not self.busy or self._current ~= job then
 		return
 	end
@@ -374,10 +438,20 @@ function Distributor:Next()
 		return self:Finish()
 	end
 
-	-- After the attach, which writes into the subject box. Cosmetic, so each box is guarded on its own.
+	--[[
+		AFTER THE ATTACH, NEVER BEFORE. Attaching writes the item's name into an empty subject box,
+		overwriting a subject set earlier. Cosmetic only -- each box is guarded on its own, because
+		a cosmetic touch must never be the thing that breaks a send.
+	]]
 	FillMailPanel(job)
 
-	-- From here a refusal is about the recipient. A throw clears the panel so the item isn't left attached.
+	--[[
+		From here a refusal is about the recipient, not the item: OnUiErrorMessage marks a name
+		unreachable only for a job that got this far. The same in-call refusal as the attach's is
+		checked for straight after. SendMail is guarded for the reason the attach above is, and a
+		throw releases the attachment on the way out: the item is on the panel by this point, and
+		abandoning the run with it still there leaves the player to work out why a slot looks empty.
+	]]
 	job._sent = true
 	local sent = pcall(SendMail, job.recipient, SubjectOf(job), job.body or "")
 	if not self.busy or self._current ~= job then
@@ -414,8 +488,13 @@ function Distributor:Pause()
 end
 
 --[[
-	A refused name refuses the rest, and the repeats would trip the two-error abort. Released like
-	failures so the rows stay; not skips, which Finish reports as items that moved in the bags.
+	Everything else queued for a recipient the server just refused, once the job reached SendMail:
+	they will refuse the rest, and those repeats would count toward the two-error abort, so one bad
+	name -- an alt deleted since it was recorded, holding every item that suits its class -- would
+	end the run. Only a refusal: an attach error is about the item and a bare MAIL_FAILED says
+	nothing about who, so neither releases anything else. Released like a failure, so the rows stay
+	listed. Not counted as skips, which Finish reports as items that moved in the bags; they are
+	simply among those not sent.
 ]]
 function Distributor:DropRepeats(job)
 	for index = #self.queue, 1, -1 do
@@ -429,7 +508,10 @@ function Distributor:DropRepeats(job)
 	end
 end
 
--- Never tallied for your own alt: mailing yourself gives nothing away.
+--[[
+	A delivered send: its recipient goes on cooldown and the account tally is credited, never for
+	your own alt, since mailing yourself is not giving anything away.
+]]
 local function Credit(job)
 	ns.Fairness:Record(job.recipient, job.level or 0)
 	if not job.alt then
@@ -464,7 +546,10 @@ function Distributor:Result(ok, reason, recipientOnly, refused)
 
 	local job = self._current
 	if ok then
-		-- Trust MAIL_SUCCESS: it fires before the bag update, so a re-read still sees the old link.
+		--[[
+			Trust MAIL_SUCCESS; do not re-read the slot to "verify". MAIL_SUCCESS fires before the
+			bag update, so the slot still holds the old link and every delivery reads as a skip.
+		]]
 		Credit(job)
 		self._done = (self._done or 0) + 1
 		table.insert(self._held, L["MAIL_SENT"]:format(job.link, RecipientOf(job), self._done, self._total))
@@ -537,6 +622,9 @@ function Distributor:Finish()
 	if self.onDone then
 		self.onDone(done, total, skipped)
 	end
-	-- Self-throttled, so one soon after the login broadcast no-ops.
+	--[[
+		Push the fresh totals to nearby players right after giving. The broadcast self-throttles, so a
+		run finishing soon after a login broadcast simply no-ops.
+	]]
 	ns.Generosity:Broadcast()
 end

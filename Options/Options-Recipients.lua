@@ -7,7 +7,15 @@ local Kit = ns.OptionsKit
 -- Recipients Panel
 --------------------------------------------------------------------------------
 
--- Every switch reorders or filters the candidate sort, so each setter rescans: a cached ranking keeps the old order.
+--[[
+	Who gets your gear, in three parts: who comes first among your alts, your guilds and strangers;
+	how strangers found by /who are weighed; and the classes and specs gear goes to. My Alts and My
+	Guilds nest beneath this panel and pick the people themselves.
+
+	Every switch here reorders the candidate sort (Features/Match-Ranking.lua) or, for the
+	warlock rule, drops strangers from it, so each setter re-reads the bags: a cached ranking would
+	otherwise keep the old order until the next scan.
+]]
 
 --------------------------------------------------------------------------------
 -- Ordering Switches
@@ -30,6 +38,11 @@ end
 -- Classes & Specs
 --------------------------------------------------------------------------------
 
+--[[
+	One row per class this client can roll, either faction, and one switch per spec. A spec that
+	is off counts for nothing when an item is matched: a paladin with Retribution off is never
+	offered Strength plate. Some specs start off, as each flavor folder's Match-Specs ships them.
+]]
 local CLASS_ORDER = {
 	"WARRIOR",
 	"PALADIN",
@@ -46,7 +59,11 @@ local CLASS_ORDER = {
 
 local CLASS_WIDTH = 0.8
 
--- At least three, so a four-spec class (Season of Discovery's rune roles, the Mists druid) fits on one line.
+--[[
+	The rest of the row split evenly between the most specs any class has on this client, at
+	least three, so a four-spec class (Season of Discovery's rune roles, the Mists druid) still
+	fits on one line beside its name.
+]]
 local function SpecWidth()
 	local most = 3
 	for _, specs in pairs(ns.Data.SPECS or {}) do
@@ -65,7 +82,7 @@ local function Rollable()
 	return out
 end
 
--- Weights first: the rescan judges against them.
+-- A spec change rebuilds the weights, then re-reads the bags so no verdict is judged the old way.
 local function SpecsChanged()
 	ns.Data.RebuildStatWeights()
 	ns.RefreshMailWindow()
@@ -80,6 +97,7 @@ local function SpecsAtDefault()
 	return true
 end
 
+-- Each spec's tooltip. Tank and Healer are the game's own role labels; the damage roles are ours.
 local ROLE_LABELS = {
 	TANK = TANK,
 	HEALER = HEALER,
@@ -134,6 +152,7 @@ function ns.BuildRecipientsOptions()
 		descIntro = Kit.Desc(L["OPTIONS_RECIPIENTS_INTRO"], 1),
 	}
 
+	-- The why behind each switch is its tooltip.
 	Kit.Section(args, "priority", 10, L["OPTIONS_PRIORITY_HEADER"], L["OPTIONS_PRIORITY_DESCRIPTION"])
 	args.prioritizeAlts = Toggle("prioritizeAlts", "OPTIONS_PRIORITIZE_ALTS", 15)
 	args.spacerPriority3 = Kit.Spacer(16)

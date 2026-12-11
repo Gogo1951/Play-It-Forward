@@ -4,11 +4,11 @@
 
 ## Exceptions
 
-### Diagnostics framework extensions
+### Diagnostics extensions
 
-- **Departs from:** DIAGNOSTIC TOOLS → Live Reference, which copies Magic Eraser's `Diagnostics/` folder whole.
-- **Instead:** keeps two additions to the copied framework: API Endpoints rows that say what they found, and report rows that take a typed input.
-- **Why:** maintainer decision: these are upgrades the shared framework should carry, not drift to revert.
+- **Departs from:** DIAGNOSTIC TOOLS → Layout, Run Tests holding only live tools.
+- **Instead:** the two reports that read a pasted item link or a level sit on Run Tests as boxes with their own input, and a Code report prints what each API Endpoints row found.
+- **Why:** maintainer decision: reports that take a typed input and API rows that say what they found are upgrades the shared kit should carry, kept here until it does.
 
 ### One mail reset
 
@@ -46,8 +46,22 @@
 - **Instead:** the Distribution Window's title stays centered in its title bar.
 - **Why:** The maintainer's choice.
 
+### All-gray status line
+
+- **Departs from:** WINDOWS → Tables, a done status in C_ON and a can't status in C_OFF.
+- **Instead:** the Distribution Window's status line stays gray in every state, done and can't-send included.
+- **Why:** The maintainer's choice.
+
 ### Badge preview while sharing is off
 
 - **Departs from:** OPTIONS PANEL → Example Lines, an Example leaves while its control is off.
 - **Instead:** the Badge of Generosity page keeps its tooltip preview shown while sharing is off.
 - **Why:** the totals keep counting while sharing is off, so the preview still shows something true.
+
+## Rejected Ideas
+
+- **Gift History:** a lasting record of what was sent, as a page in Options or last visit's Sent list coming back. Turned down: Keep as is.
+- **Where it's headed, on the bag tooltip:** a block on an item's tooltip naming who it will go to. Turned down: Keep as is.
+- **One letter per alt:** bundling every gift to the same alt or enchanter into one letter. Turned down: Keep as is.
+- **Alts get only upgrades:** rating gear against what each alt wears and sending only what beats it. Turned down: Keep as is.
+- **No Accept popup for your own alts:** adding alts to the Friends list so their mail skips the confirmation. Turned down: Keep as is.

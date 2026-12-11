@@ -1,7 +1,11 @@
 --[[
-	The window (656 by 512, bigger than the mailbox) never opens by itself: a mailbox puts up a tab
-	on its right edge that opens and closes it. The list the tab opens on is already read from the
-	bags, so a click never shows an empty list for a bag with gifts in it.
+	What a mailbox does, and the gift tab on its edge.
+
+	The window is bigger than the mailbox, so it never opens by itself: a mailbox puts up a tab
+	on its right edge, the way Recipe Master hangs one off the profession window, and the tab
+	opens the window beside it and closes it again. These cases pin that, and that the list the
+	tab opens on is already read from the bags, so a click never shows an empty list for a bag
+	with gifts in it.
 ]]
 
 local Harness = require("Harness")
@@ -13,8 +17,11 @@ local function load()
 end
 
 --[[
-	Level 20 plate: nobody can wear it on Era (PROFICIENCY_REACH keeps out classes first equipping
-	plate at 40), yet it passes every bag-filter check.
+	Plate at level 20. Nobody can wear it: nothing is in plate before 40 except a death
+	knight, who does not exist on Era, and 20 is far enough below that training level
+	that ns.Data.PROFICIENCY_REACH does not admit the warrior and the paladin either --
+	a level 20 plate chest is no gift to somebody who first equips it at 40. It still
+	passes every check the bag filter makes, which is exactly why it is the fixture here.
 ]]
 local function lowLevelPlate()
 	return Stub.Item({
@@ -65,8 +72,31 @@ test("a mailbox with a gift in the bags puts up the tab and opens nothing", func
 	check(not windowShown(ns), "the window stays shut")
 	equal(ns.UI:MailboxTabShown(), true, "the tab is up")
 	equal(ns.UI:MailboxTabLit(), false, "and not lit")
-	-- And says nothing: a mailbox visit is the ordinary state of the game.
+	--[[
+		AND SAYS NOTHING. A mailbox visit is the ordinary state of the game, and an add-on that
+		comments on it is one more thing talking over the game.
+	]]
 	equal(#Stub.printed, 0, "and nothing is said")
+end)
+
+test("the tab counts the gifts ready, with the window still shut", function()
+	local ns = load()
+	Stub.SetBackpack({ casterCloth() })
+
+	openMailbox(ns)
+
+	check(not windowShown(ns), "the window stays shut")
+	equal(ns.UI:MailboxTabCount(), 1, "one gift on the tab")
+end)
+
+test("the tab shows no count with nothing to give", function()
+	local ns = load()
+	Stub.SetBackpack({ lowLevelPlate() })
+
+	openMailbox(ns)
+
+	equal(ns.UI:MailboxTabShown(), true, "the tab is up")
+	equal(ns.UI:MailboxTabCount(), 0, "kept gear isn't counted")
 end)
 
 test("the tab is there with nothing to give, too", function()
@@ -120,7 +150,10 @@ end)
 -- The tab opens and closes the window
 --------------------------------------------------------------------------------
 
--- Matched rows come only on Find Recipients, but the items are already read from the bags.
+--[[
+	The window decides nothing on open, but the list it opens on is still read from the bags
+	first: matched rows come only on Find Recipients, the items themselves are already there.
+]]
 test("the tab opens the window with the list already filled", function()
 	local ns = load()
 	Stub.SetBackpack({ casterCloth() })
@@ -189,7 +222,7 @@ end)
 	the window, the row that puts it back in its first place, then the Options footer the kit
 	builds, a spacer, a separator and Options.
 ]]
-test("hovering the tab opens its menu, and its first row opens the window", function()
+test("hovering the tab waits for a rest, and its first row opens the window", function()
 	local ns = load()
 	Stub.SetBackpack({ casterCloth() })
 	openMailbox(ns)
@@ -212,10 +245,28 @@ test("hovering the tab opens its menu, and its first row opens the window", func
 	equal(labels[7], ns.L["REOPEN_MENU_OPTIONS"]:format(ns.L["ADDON_SHORT_NAME"]), "then whose options open")
 
 	PlayItForwardMailboxTab:GetScript("OnEnter")(PlayItForwardMailboxTab)
-	check(ns.UI:MailboxTabMenuShown(), "the mouse over the tab opens the menu")
+	check(ns.UI:MailboxTabMenuShown() == false, "a passing cursor opens nothing; the kit opens the menu after a rest")
 	ns.UI:MailboxTabMenuEntries()[3].onClick()
 	check(windowShown(ns), "and Open Distribution Window opens it")
 	equal(ns.UI:MailboxTabLit(), true, "with the tab lit")
+end)
+
+test("the menu's first row says Open while the window is shut and Close while it's open", function()
+	local ns = load()
+	Stub.SetBackpack({ casterCloth() })
+	openMailbox(ns)
+
+	local first = ns.UI:MailboxTabMenuEntries()[3]
+	equal(first.left, ns.L["REOPEN_MENU_OPEN"], "Open while the window is shut")
+	first.onClick()
+	check(windowShown(ns), "and it opens the window")
+
+	first = ns.UI:MailboxTabMenuEntries()[3]
+	equal(first.left, ns.L["REOPEN_MENU_CLOSE"], "Close while it's open")
+	equal(first.closes, true, "the menu closes with it")
+	first.onClick()
+	check(not windowShown(ns), "and it closes the window")
+	equal(ns.UI:MailboxTabLit(), false, "with the tab unlit")
 end)
 
 -- Reset Window Position hands off to the window's own reset (Features/UI-Window.lua).
@@ -380,6 +431,18 @@ test("the tab sits on TSM's mail window when TSM replaces Blizzard's", function(
 	window:Hide()
 	ns.UI:SyncMailboxTab()
 	equal(ns.UI:MailboxTabShown(), false, "gone when TSM's window closes")
+	TSM_API = nil
+end)
+
+test("TSM's window wins over Blizzard's, which TSM leaves shown off screen", function()
+	local ns = load()
+	local window = withTSM(function()
+		return true
+	end)
+	MailFrame:Show()
+	ns.fire("MAIL_SHOW")
+	check(ns.UI:MailboxTabHost() == window, "on TSM's window, not Blizzard's off-screen one")
+	equal(ns.UI:MailboxTabShown(), true, "and up")
 	TSM_API = nil
 end)
 

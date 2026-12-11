@@ -11,12 +11,32 @@ end
 -- My Guilds Panel
 --------------------------------------------------------------------------------
 
+--[[
+	Every guild your characters are in, plus any added by name, nested under Recipients. Above the
+	list, TFTB's Add Guild box: type a guild's name and its members rank with your guildmates,
+	found online by /who (Features/Recipients-Guild.lua). childGroups = "tree" splits the panel in
+	two, Magic Eraser's list layout: the guilds down the left, the one picked on the right with its
+	name and a remove icon, a tick to include it, how fresh its roster is, and its active members,
+	each with an Include tick to untick for a guild bank or anybody else who should not get mail. A
+	guild added by name has no roster, so it shows a line saying how its members are found instead.
+	Removing a guild one of your characters is in only hides it (Guild:Remove), since that
+	character would save it again at login. The choices live on the saved entries themselves
+	(ns.db.global.guilds), account-wide.
+
+	REGISTERED AS A BUILDER FUNCTION, so the rows are read again each time the panel is drawn: a
+	guild being saved adds a row without a reload.
+]]
+
 local DAY = 24 * 60 * 60
 local REMOVE_ICON = "Interface/Buttons/UI-GroupLoot-Pass-Up"
 local MEMBER_LABEL_WIDTH = 1.8
 local MEMBER_INCLUDE_WIDTH = Kit.TREE_ROW_WIDTH - MEMBER_LABEL_WIDTH
 
--- RecheckGuildmates first: the pool reads guild state only when a player enters it.
+--[[
+	A change to who is offered what drops pooled players it took away, re-reads the bags, and
+	redraws this panel. RecheckGuildmates first: the pool reads guild state only when a player
+	enters it.
+]]
 local function Changed()
 	ns.MatchList:RecheckGuildmates()
 	ns.RefreshMailWindow()
@@ -66,7 +86,11 @@ local function GuildLabel(guild)
 	return label
 end
 
--- A connected realm's roster suffix wins; otherwise the guild's realm as the client spells it, spaces and all.
+--[[
+	"Name - Realm", as the My Alts tree writes a character. The realm is the roster's own suffix
+	where it differs from the guild's realm (a connected one), else the guild's realm as the client
+	names it, spaces and all, rather than the suffix's squashed form.
+]]
 local function MemberName(guild, member)
 	local name, suffix = (member.name or "?"):match("^([^%-]+)%-?(.*)$")
 	local realm = guild.realm or ""
@@ -118,6 +142,7 @@ local function GuildPane(key, guild)
 		return not ns.Guild:Included(guild)
 	end
 	local args = {
+		-- TFTB's row: the name, and the remove icon beside it.
 		title = {
 			type = "group",
 			name = "",
@@ -140,7 +165,7 @@ local function GuildPane(key, guild)
 					imageHeight = 16,
 					width = Kit.REMOVE_ICON_WIDTH,
 					order = 2,
-					-- Asks first: it discards the guild's member ticks.
+					-- Asks first: the guild leaves the list until it's added again by name.
 					confirm = true,
 					confirmText = L["OPTIONS_GUILD_REMOVE_CONFIRM"]:format("<" .. (guild.name or "?") .. ">"),
 					func = function()

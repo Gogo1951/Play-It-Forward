@@ -1,8 +1,10 @@
 --[[
-	Class weights summed from talent trees, and the stat budget. Each Classic Match-Specs file
-	scores a tree as the player leveling it: 2 for a stat it builds around, 1 for one that helps,
-	so three trees sum to 0-6. The budget exists because a Classic "+1% hit" reads as 1 beside
-	"+10 Strength".
+	Class weights summed from talent trees, and the budget that makes every stat count.
+
+	Each Classic folder's Match-Specs file writes each tree as the player leveling it: a stat it builds
+	around is worth 2, one that helps it 1, and three trees sum to a class weight of 0 to
+	6. The cases below pin the sums worth pinning, then the reason the budget exists --
+	a Classic "+1% hit" reads as 1 beside "+10 Strength".
 ]]
 
 local Harness = require("Harness")

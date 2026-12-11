@@ -1,8 +1,11 @@
 --[[
-	Your own characters as recipients (maintainer ruling, 2026-10-29). Alts > Guild > Strangers,
-	but only among the classes an item suits best. Under the default level rule an alt holds gear
-	it has yet to grow into. An alt can take several items a run, is never on the gift cooldown,
-	and adds nothing to the Generosity totals.
+	Your own characters as recipients (maintainer ruling, 2026-10-29).
+
+	Matching goes Alts > Guild > Strangers, but only among the classes an item suits best: an alt
+	never takes what fits a stranger better. Under the default level rule an alt holds any gear it
+	has yet to grow into, so a level 12 warrior takes level 50 strength plate. An alt can take
+	several items in one run, is never on the gift cooldown, and mail to it adds nothing to the
+	Generosity totals. The picker groups names under Your Alts, Your Guild and Strangers.
 ]]
 
 local Harness = require("Harness")
@@ -323,9 +326,10 @@ test("a level 1 alt is offered and mailed past the recipient floor", function()
 end)
 
 --[[
-	No copy to your own alts: a letter with text stays in the mailbox once its item is taken. The
-	alt's letter carries the client's attach-time subject and no body, even right after a
-	stranger's letter left ours in the box.
+	No copy to your own alts. A letter with text stays in the mailbox once its item is taken, so a
+	run to an alt left a stack of identical notes behind. The alt's letter goes out under the item
+	name the client writes on attach, with no body, even straight after a stranger's letter has
+	left our subject in the box.
 ]]
 test("a letter to your own alt carries no subject or note of ours", function()
 	local ns = load()
@@ -425,45 +429,6 @@ test("on WoW Forever a character records itself by its full name", function()
 		check(me ~= nil, "keyed by First Last")
 		equal(me and me.name, "Tester Gogo", "named in full")
 		check(ns.db.global.characters["Tester-Test"] == nil, "never by the first name alone")
-	end)
-end)
-
--- MIGRATION (remove after 2026-12-05)
-test("on WoW Forever a first-name record grows into the full name, choices and all", function()
-	withSurnames(function(ns)
-		ns.db.global.characters["Tester-Test"] =
-			{ name = "Tester", realm = "Test", class = "MAGE", level = 60, levelsAbove = 5 }
-		seedAlt(ns, WARRIOR_ALT)
-		ns.db.global.characters["Brickhouse-Test"].specs = { Protection = true }
-		-- AceDB keys a surname client's characters "First Last"; another realm's key is "Name - Realm".
-		ns.db.sv.profileKeys["Tester Gogo"] = "Default"
-		ns.db.sv.profileKeys["Brickhouse Stone"] = "Default"
-		ns.db.sv.profileKeys["Brickhouse - Mankrik"] = "Default"
-		ns.fire("PLAYER_LOGIN")
-
-		local characters = ns.db.global.characters
-		local me = characters["Tester Gogo-Test"]
-		equal(me and me.levelsAbove, 5, "this one kept its choice")
-		check(characters["Tester-Test"] == nil, "its first-name record is gone")
-		local brick = characters["Brickhouse Stone-Test"]
-		check(brick and brick.specs and brick.specs.Protection, "an alt known from profileKeys kept its specs")
-		check(characters["Brickhouse-Test"] == nil, "and its first-name record is gone")
-
-		equal(names(ns.Alts:Read()), "Brickhouse Stone", "offered by the full name")
-		atMailbox(ns, { strengthPlate() })
-		ns.UI:Distribute()
-		equal(Stub.sent[1] and Stub.sent[1].recipient, "Brickhouse Stone", "and mailed as First Last")
-	end)
-end)
-
--- MIGRATION (remove after 2026-12-05)
-test("an ambiguous first name is left as it was", function()
-	withSurnames(function(ns)
-		seedAlt(ns, WARRIOR_ALT)
-		ns.db.sv.profileKeys["Brickhouse Stone"] = "Default"
-		ns.db.sv.profileKeys["Brickhouse Clay"] = "Default"
-		ns.fire("PLAYER_LOGIN")
-		check(ns.db.global.characters["Brickhouse-Test"] ~= nil, "two full names fit, so neither is guessed")
 	end)
 end)
 
@@ -583,8 +548,8 @@ test("mail to your own alt adds nothing to the Generosity totals", function()
 end)
 
 --[[
-	Every character is remembered for good, so a deleted or renamed one would be offered first
-	forever; the server's refusal is the only word that it is gone.
+	Every character is remembered for good, so one deleted or renamed since was offered first for
+	everything its class suits, every session. The server's refusal is the only word that it is gone.
 ]]
 
 test("an alt the server refuses mail for is forgotten", function()

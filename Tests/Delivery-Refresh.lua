@@ -1,6 +1,12 @@
 --[[
-	What the list does once items have gone out. MAIL_SUCCESS fires before the bag update, so a
-	refresh reading the bags then still finds the sent item and would restore its pairing.
+	What the list does once items have actually gone out.
+
+	The trap these pin: the window showing a delivered item, matched to the person it was
+	just mailed to and ticked to send again. Features/Mail-Sender.lua states the reason in
+	its own comments -- MAIL_SUCCESS fires before the bag update arrives -- so a
+	post-delivery refresh that reads the bags at that instant still finds the sent item in
+	its slot, and RescanBags restores the pairing it was just sent under. It shows as the
+	last item of a run: every earlier slot has cleared by the time the run ends.
 ]]
 
 local Harness = require("Harness")
@@ -95,7 +101,15 @@ test("items that were not sent stay on the list", function()
 	equal(ns.UI:Items()[1].link, kept.link, "and it is the one that was kept")
 end)
 
--- Through ns.ColorName, not a literal escape: it honours ClassColors and oUF-style overrides.
+--[[
+	A name in chat and the same name in the window should read as one person. The window
+	class-colors its rows; mail lines printing the bare string would make the running
+	commentary on a distribution the one place a recipient loses their color.
+
+	Asserted through ns.ColorName rather than against a literal escape, because that
+	function honours ClassColors and oUF-style overrides when the player runs one, and a
+	hardcoded color here would pass while the real output disagreed with their UI.
+]]
 test("recipient names in chat carry their class color", function()
 	local ns = readyToDistribute({ cloak() }, { KEEFE })
 
@@ -129,8 +143,13 @@ test("a failed send names the recipient in color too", function()
 end)
 
 --[[
-	Blizzard's Send Mail panel must stay open (UseContainerItem only attaches while it is visible;
-	closed, it uses the item), so it shows the letter rather than a blank form.
+	What the player watches while a run goes out.
+
+	Blizzard's Send Mail panel has to be open for any of this to work -- UseContainerItem
+	only attaches while it is visible, and with it closed the same call drinks the potion
+	instead -- so it cannot be hidden. Left blank -- an empty To field, an empty body, and
+	a subject the client auto-fills with the item's name -- it reads as a broken form
+	waiting to be typed into.
 ]]
 test("the mail panel shows who the letter is going to", function()
 	local ns = readyToDistribute({ cloak() }, { KEEFE })
@@ -142,13 +161,18 @@ test("the mail panel shows who the letter is going to", function()
 end)
 
 --[[
-	The body box is resolved by availability, not flavor: Classic keeps it behind
-	MailEditBox:GetEditBox(), and SendMailBodyEditBox arrives with Dragonflight.
+	The body box is not SendMailBodyEditBox on this client. That name arrives with
+	Dragonflight; Classic keeps the body behind MailEditBox:GetEditBox(), so filling only
+	the retail name leaves the To and Subject boxes filled and the body empty. Resolved by
+	availability rather than by flavour.
 ]]
 test("the body box is found under whichever name the client uses", function()
 	local ns = readyToDistribute({ cloak() }, { KEEFE })
 
-	-- The retail shape: no MailEditBox, a plain SendMailBodyEditBox.
+	--[[
+		The retail shape: no MailEditBox, a plain SendMailBodyEditBox instead. A resolver
+		that only knew the Classic name would leave this one empty.
+	]]
 	MailEditBox = nil
 	SendMailBodyEditBox = Stub.NewFrame()
 
@@ -157,7 +181,11 @@ test("the body box is found under whichever name the client uses", function()
 	equal(SendMailBodyEditBox.shownText, ns.Distributor:BuildBody(), "filled under the retail name too")
 end)
 
--- Attaching writes the item's name into an empty subject box, so ours must be written after.
+--[[
+	Attaching an item writes its name into an empty subject box, as in
+	"Lesser Healing Potion (2)". The subject has to be written after the attach or the
+	client's guess wins.
+]]
 test("the subject shown is ours, not the item's name", function()
 	local ns = readyToDistribute({ cloak() }, { KEEFE })
 
@@ -207,7 +235,12 @@ test("distributing still says how many are going", function()
 	check(announced, "the run announces itself")
 end)
 
--- The window may be closed by the time a run ends, so the run reports itself in chat too.
+--[[
+	The run reports itself in chat as well as on the window's status line, and the list
+	reports what is left. The chat half is worth pinning on its own: the window may be
+	closed by the time the run ends, and a run that says nothing is indistinguishable
+	from one that did not happen.
+]]
 test("a finished run says so in chat", function()
 	local ns = readyToDistribute({ cloak() }, { KEEFE })
 	Stub.printed = {}
@@ -255,7 +288,10 @@ test("Distribute is dead until a mailbox is open and something is ticked", funct
 	equal(ns.UI.frame.distributeButton:IsEnabled(), false, "and dead again once you walk away")
 end)
 
--- Loot taken with the window open is matched from those already found, not left under No Recipient.
+--[[
+	Loot taken with the window open came in under "No Recipient" and stayed there, though the
+	search had already turned up somebody it fits: the rescan only redrew the list.
+]]
 
 test("an item arriving with the window open is matched from those already found", function()
 	local ns = load()

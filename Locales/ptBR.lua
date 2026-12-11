@@ -8,7 +8,7 @@ end
 --------------------------------------------------------------------------------
 
 L["ADDON_TITLE"] = "Play It Forward"
-L["ADDON_SHORT_NAME"] = "Play It Forward"
+L["ADDON_SHORT_NAME"] = "PIF"
 -- The mail window's title, followed by " // " and ADDON_SHORT_NAME.
 L["WINDOW_TITLE"] = "Janela de distribuição"
 L["CHAT_LOADED"] =
@@ -20,10 +20,10 @@ L["CHAT_OPTIONS_IN_COMBAT"] = "Por precaução, a interface de opções não pod
 --------------------------------------------------------------------------------
 
 --[[
-	Captions on the window's Gear and Consumables ticks, the twins of Distribute Gear and Distribute
-	Consumables. Shorter than the panel's labels because the bar is narrow; the tooltips, the kind
-	ticks and the dropdown values are the panel's own strings, so a setting is never explained two
-	ways.
+	Captions on the window's Gear and Consumables ticks, the twins of the What to Give Away page's
+	Enable Gear Gifts and Enable Consumable Gifts. Shorter than the panel's labels because the bar is
+	narrow; the tooltips, the kind ticks and the dropdown values are the panel's own strings, so a
+	setting is never explained two ways.
 ]]
 L["WINDOW_GEAR_LABEL"] = "Equipamento"
 L["WINDOW_CONSUMABLES_LABEL"] = "Consumíveis"
@@ -48,8 +48,9 @@ L["BUTTON_NEEDS_MAILBOX"] = "Requer caixa de correio aberta"
 L["BUTTON_STOP"] = "Parar"
 
 --[[
-	The search behind Find Recipients. SendWho only answers a real button press, so a blocked call
-	is explained instead of reading as a dead press.
+	The search behind Find Recipients, filed here with that button rather than under Distributing:
+	nothing is being sent when it prints. SendWho only answers from a real button press, so a
+	blocked call is explained instead of reading as a dead press.
 ]]
 -- From Rescan for Better Match, pressed while the last search is still out or throttled.
 L["WHO_WAIT"] = "Nova busca em %d s. Tente de novo quando o botão mostrar Buscar destinatários."
@@ -58,6 +59,7 @@ L["WHO_BLOCKED"] =
 
 -- The menu the gift tab on Blizzard's mail frame opens on hover.
 L["REOPEN_MENU_OPEN"] = "Abrir janela de distribuição"
+L["REOPEN_MENU_CLOSE"] = "Fechar janela de distribuição"
 L["REOPEN_MENU_OPTIONS"] = "Opções do %s"
 -- The row that puts the window back beside the mail frame at its first size.
 L["REOPEN_MENU_RESET_POSITION"] = "Redefinir posição da janela"
@@ -93,16 +95,10 @@ L["SECTION_SENT"] = "Enviados"
 	moves to its own Disenchant section only when Disenchant Unmatched Gear is on.
 
 	ONE KEY FOR TWO SURFACES, the section band and the row label, so the one word cannot drift.
-	Every other section and row pair says something different on each ("Pending Match" over rows
-	that read "No Recipient").
+	Pending Match and Stats Couldn't Be Read share their section keys with their rows the same way.
 ]]
 
 L["WINDOW_KEPT"] = "Mantido"
-
--- Row labels are Title Case, like the dropdown's own actions.
-L["ROW_NO_RECIPIENT"] = "Sem destinatário"
--- The section band's words, reordered as a row label, so one state is not named two ways.
-L["ROW_UNREADABLE"] = "Atributos não lidos"
 
 L["PICKER_KEEP_OPTION"] = "Manter item"
 L["PICKER_NONE_IN_RANGE"] = "Ninguém na faixa de nível. Pressione Buscar destinatários."
@@ -152,6 +148,7 @@ L["TOOLTIP_RECIPIENT_KEPT"] = "Nenhuma classe quer este, então ele fica nas sua
 L["TOOLTIP_RECIPIENT_DISENCHANT"] = "Ninguém pode usar isto, então vai para %s desencantar."
 
 -- The row's tick box. Every row starts ticked; unticking keeps the item, and stays unticked.
+L["TOOLTIP_CHECK_TITLE"] = "Doar"
 L["TOOLTIP_CHECK_SEND"] = "Enviado quando você pressiona Distribuir. Desmarque para mantê-lo."
 L["TOOLTIP_CHECK_WAITING"] = "Atribuído assim que uma busca encontrar alguém. Desmarque para mantê-lo."
 -- On the dimmed tick of a row Distribute can never mail as it stands.
@@ -243,7 +240,10 @@ L["OPTIONS_WELCOME"] = "Ativar mensagem de boas-vindas"
 L["OPTIONS_WELCOME_DESCRIPTION"] = "Exibe a versão e o lembrete de configurações ao entrar no jogo."
 
 L["OPTIONS_FEATURES_HEADER"] = "Recursos"
--- The root panel's Features switches: Enable and each feature's name.
+-- The root panel's Features switches name each feature; each feature's own page switches it with Enable.
+L["OPTIONS_FEATURE_GEAR"] = "Presentes de equipamento"
+L["OPTIONS_FEATURE_CONSUMABLES"] = "Presentes de consumíveis"
+L["OPTIONS_FEATURE_SHARE"] = "Compartilhamento da insígnia"
 L["OPTIONS_ENABLE_GEAR"] = "Ativar presentes de equipamento"
 L["OPTIONS_ENABLE_CONSUMABLES"] = "Ativar presentes de consumíveis"
 L["OPTIONS_ENABLE_SHARE"] = "Ativar compartilhamento da insígnia"
@@ -267,9 +267,7 @@ L["OPTIONS_GIVE_AWAY_INTRO"] =
 	"Escolha o que você doa para outros jogadores. Você também pode mudar equipamento e consumíveis a qualquer momento no topo da Janela de distribuição."
 L["OPTIONS_MAX_RARITY_DESCRIPTION"] =
 	"A raridade mais alta oferecida. Nada acima disso é listado, então um bom drop não pode ser enviado por engano."
-L["OPTIONS_DISTRIBUTE_GEAR"] = "Distribuir equipamento"
 L["OPTIONS_DISTRIBUTE_GEAR_DESCRIPTION"] = "Oferecer armas e armaduras vinculadas ao equipar."
-L["OPTIONS_DISTRIBUTE_CONSUMABLES"] = "Distribuir consumíveis"
 L["OPTIONS_DISTRIBUTE_CONSUMABLES_DESCRIPTION"] =
 	"Oferecer comida, bebida, poções, pergaminhos, óleos e pedras de nível baixo que você já superou."
 --[[
@@ -285,7 +283,7 @@ L["OPTIONS_CONSUMABLE_GAP_DESCRIPTION"] =
 	"Quantos níveis você precisa estar acima de um consumível para ele contar como sobra. Com 20 ou mais, uma água de nível 35 é oferecida quando você chega ao nível 55. Todos os consumíveis oferece todos das suas bolsas, seja qual for o seu nível."
 
 --[[
-	One switch per kind, drawn under Distribute Consumables and again in the mail window from
+	One switch per kind, drawn under Enable Consumable Gifts and again in the mail window from
 	ns.CONSUMABLE_KIND_STRINGS, so both surfaces use these words. Concepts, not game names.
 ]]
 L["OPTIONS_KIND_FOOD"] = "Comida"
@@ -539,7 +537,6 @@ L["OPTIONS_GENEROSITY_ITEM_LEVELS"] = "Níveis de item"
 L["OPTIONS_GENEROSITY_VALUE"] = "Valor em ouro"
 
 -- Sharing the tally with nearby players.
-L["OPTIONS_SHARE_STATS"] = "Compartilhar Insígnia da Generosidade"
 L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
 	"Jogadores perto de você em cidades e estalagens podem ver seus totais na sua dica. Desativar interrompe o compartilhamento, mas você continua vendo os deles, e seus próprios totais continuam contando de qualquer forma."
 

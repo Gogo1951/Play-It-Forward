@@ -1,7 +1,11 @@
 --[[
-	The rules on top of the point tables. Weights cannot say "this combination of stats is that
-	class's item": Intellect with Spirit is caster gear, Agility with Intellect a hunter's, Stamina
-	alone a warlock's.
+	The rules that sit on top of the point tables.
+
+	Weights say how much a class wants a stat. They cannot say "this combination of
+	stats is that class's item", and a few combinations are exactly that: Intellect with
+	Spirit is caster gear, Agility with Intellect is a hunter's, Stamina on its own is a
+	warlock's. Scoring reaches those answers most of the time and the wrong one often
+	enough to be worth stating outright -- an "of the Owl" staff would go to a hunter.
 
 	Three strengths, and which one a rule takes is the whole of its design:
 
@@ -125,8 +129,9 @@ test("a priest outranks a hunter for the same staff", function()
 	item.bandLo, item.bandHi = ns.Matcher:LevelBand(item)
 
 	--[[
-		Both inside a level 20 item's band and the hunter closer to equipping it: the rule must beat
-		level proximity, or it only wins what the weights already win.
+		Both inside the band a level 20 item searches, 18 to 19, and the hunter is the
+		one closer to equipping it. The rule has to beat level proximity or it only wins
+		the cases the weights were already winning.
 	]]
 	local pools = {
 		HUNTER = { { name = "Hunty", level = 19, class = "HUNTER", shuffle = 0.1 } },
@@ -193,7 +198,10 @@ test("spirit never reaches a shaman or a paladin", function()
 	check(not contains(verdict.eligible, "PALADIN"), "no paladin")
 end)
 
--- The spell damage riding on a healing roll gives a mage a claim, so a soft rule is not enough.
+--[[
+	The spell damage riding on a healing roll gives a mage a claim, and with no priest in
+	range a soft cloth-healing rule has nobody to name.
+]]
 test("healing gear never reaches a mage or a warlock", function()
 	local ns = load()
 	local verdict = ns.Matcher:Verdict(cloth(ns, {
@@ -288,8 +296,10 @@ end)
 --------------------------------------------------------------------------------
 
 --[[
-	Neither class weights Intellect, but a hybrid roll like "of the Gorilla" admits the warrior on
-	its Strength half, and the weapon rules would promote him into contention.
+	Neither class has an Intellect weight, so a pure caster item already excludes them
+	by scoring: no claim, no admission. What does not exclude them is a hybrid roll --
+	"of the Gorilla" is Strength and Intellect, the warrior claims the Strength half, and
+	in he goes. The weapon rules would make it worse by promoting him into contention there.
 ]]
 test("a warrior and a rogue never lead on anything carrying intellect", function()
 	local ns = Harness.AllSpecs(load())
@@ -341,7 +351,10 @@ test("a weapon rule cannot promote a demoted class", function()
 	check(contains(verdict.admitted, "WARRIOR"), "he is still there, just not leading")
 end)
 
--- The dagger rule leads with the rogue, so demotion runs after the weapon rules.
+--[[
+	The dagger rule leads with the rogue, and an Intellect dagger is a caster's. Demotion
+	runs after the weapon rules for exactly this.
+]]
 test("an intellect dagger goes to the casters, not the rogue", function()
 	local ns = load()
 	local def = Stub.Item({
@@ -386,8 +399,9 @@ test("agility and intellect mail past 40 is a hunter's", function()
 end)
 
 --[[
-	Why a demotion, not a veto: mail below 40 is worn by warriors and paladins alone, and Era's
-	Horde has no paladin, so a veto would leave an Intellect mail chest with nobody.
+	The reason this is a demotion and not a veto. Mail below 40 is worn by warriors and
+	paladins alone, and on Era the Horde has no paladin -- so a veto would leave an
+	Intellect mail chest with nobody at all and send it to a vendor.
 ]]
 test("intellect gear with nobody else left still reaches a warrior", function()
 	local ns = load()
@@ -439,9 +453,14 @@ test("a statless weapon is still theirs", function()
 end)
 
 --[[
-	Demotion falls back through the scoring, not past it. On a Strength-and-Intellect one-hand
-	mace coverage leads with paladin and druid; the weapon rule swaps in the warrior, and demoting
-	him must land back on coverage's answer, not the admitted list (which includes a priest).
+	Demotion falls back through the scoring, not past it.
+
+	A Strength-and-Intellect one-hand mace: coverage says the paladin and the druid are
+	the only classes using all of it -- each has a Strength tree and an Intellect one --
+	and everybody else uses half. The one-hand weapon rule then replaces the contenders
+	with the warrior, and removing him has to land back on coverage's answer -- reaching
+	for the admitted list instead would hand the lead to a priest as well, a class coverage
+	had just demoted, promoted by the step meant to demote somebody else.
 ]]
 test("demoting a class does not promote the ones scoring already ruled out", function()
 	local ns = Harness.AllSpecs(load())
@@ -464,8 +483,10 @@ test("demoting a class does not promote the ones scoring already ruled out", fun
 end)
 
 --[[
-	Same shape on a dagger: the dagger rule names the rogue, the Intellect rule demotes him, and
-	the fallback is the scoring's answer, the druid, the one class left using both halves.
+	Same shape on a dagger, where no paladin can hold one. The dagger rule names the rogue
+	and the Intellect rule demotes him, so the fallback is the scoring's own answer: the
+	druid, the one class left using both halves. The hunter is vetoed and the mage uses
+	half; reaching for the admitted list would put either of them in the lead.
 ]]
 
 test("the fallback keeps the class-share line", function()

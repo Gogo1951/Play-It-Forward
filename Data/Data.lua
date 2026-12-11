@@ -48,14 +48,18 @@ ns.OPTIONS_REGISTRY = {
 -- Addon Message Prefix
 --------------------------------------------------------------------------------
 
--- At most 16 characters or the client drops it. A literal: the folder can be renamed.
+--[[
+	The CHAT_MSG_ADDON prefix for the broadcast (Features/Generosity-Broadcast.lua). The client
+	caps a prefix at 16 characters and drops longer ones; register it before sending or receiving.
+	A literal, never derived from the folder name, which can be renamed.
+]]
 ns.ADDON_MESSAGE_PREFIX = "PIForward"
 
 --------------------------------------------------------------------------------
 -- Color Palette
 --------------------------------------------------------------------------------
 
--- Raw hex, no |cff prefix: ns.GetColor adds it.
+-- Raw 6-character hex, no |cff prefix: Features/Utilities.lua adds that and builds COLORS and ns.GetColor.
 ns.PALETTE = {
 	TITLE = "FFD100", -- Gold: Titles, Headers, Section Names, Field Titles
 	INFO = "00BBFF", -- Blue: Interactions, Toggles, Links, Keybinds, Slash Commands
@@ -68,7 +72,10 @@ ns.PALETTE = {
 	MUTED = "808080", -- Dark Gray: Meta-data, Version Numbers
 }
 
--- Fallback only: CUSTOM_CLASS_COLORS and RAID_CLASS_COLORS win. Every class on every flavor, on purpose.
+--[[
+	Fallback only: CUSTOM_CLASS_COLORS and RAID_CLASS_COLORS win when present. Era and TBC have
+	no Death Knights and only Mists has Monks; the extra keys keep the table identical across flavors.
+]]
 ns.CLASS_COLORS = {
 	DEATHKNIGHT = "C41E3A",
 	DRUID = "FF7C0A",
@@ -88,8 +95,23 @@ ns.CLASS_COLORS = {
 --------------------------------------------------------------------------------
 
 --[[
-	Armor only: how far below a class's training level an item may require and still go to it,
-	banded at the training level. Further below, the item would arrive stale.
+	How far below a class's training level an item may require and still be worth sending to it.
+
+	THE FLAVOR FOLDER'S NATIVE_ARMOR IS A GATE ON TWO THINGS AT ONCE and only one of them is about
+	eligibility.
+	A hunter trains mail at 40, so on a level 36 mail belt the gate says both "he cannot wear
+	this yet" and "he is not who it is for" -- and the second is wrong. Blizzard itemizes the
+	35-to-39 mail with Agility and Intellect FOR hunters and shamans, who then watched it go to
+	a warrior or a paladin because they were the only heavy-armor classes admitted. Reach makes
+	the class eligible and moves its recipient band up to the level it can actually equip the
+	item at, instead of dropping it.
+
+	FIVE, BECAUSE AN ITEM GOES STALE. A level 36 belt is a real gift to a hunter about to hit 40
+	with no mail at all; a level 20 one is not, and would arrive four tiers out of date. Any item
+	further below the training level than this reverts to being ineligible outright.
+
+	ARMOR ONLY. A weapon type is either in a class's column of the flavor folder's WEAPON_SPECS or it
+	never is, so there is no weapon training level to reach for.
 ]]
 ns.Data.PROFICIENCY_REACH = 5
 
@@ -97,37 +119,69 @@ ns.Data.PROFICIENCY_REACH = 5
 ns.Data.WEAPON_BASELINE = 0.15
 
 --[[
-	Compared with Matcher:Coverage, STRICTLY GREATER: a class using exactly half is demoted. Half,
-	because Classic's two-stat suffixes split near-evenly: one of the pair is 0.5, both is 1.0.
+	How much of an item a class must use to count as one of the classes it is for rather than a
+	fallback. Compared with Matcher:Coverage, and STRICTLY GREATER: a class using exactly half
+	is demoted.
+
+	Scoring alone cannot express "you have to use most of it" because it sums -- on "of the
+	Gorilla" a paladin's 16 Strength plus 8 Intellect ties a warrior's 24, and the warrior takes
+	it on proximity with half the item dead on him. Half is the bar because Classic's two-stat
+	suffixes are near-even splits: one of the pair is 0.5, both is 1.0.
 ]]
 ns.Data.COVERAGE_MAJORITY = 0.5
 
--- The share of the best class's claim another must reach to compete. See THE SCALE in Features/Match-Derivations.lua.
+-- The share of the best class's claim another must reach to compete. See the Stat Weights block comment in Features/Match-Derivations.lua.
 ns.Data.CLASS_SHARE = 0.35
 
--- Near the floor on purpose: it catches what nobody scores; a higher bar bins real low-level gear.
+--[[
+	A best score below this sends an item to the vendor pile. Deliberately near the floor: the
+	job is to catch an item nobody scores at all, and a higher bar bins real low-level gear.
+]]
 ns.Data.LEFTOVER_THRESHOLD = 1.0
 
 --------------------------------------------------------------------------------
 -- Recipient Level Band
 --------------------------------------------------------------------------------
 
--- WIDEST must stay above CLOSEST: equal values collapse the band to one level and starve items.
+--[[
+	How far below an item's required level its recipients are looked for, with RankCandidates
+	preferring whoever sits closest to the top of the band: a level 19 sword goes to an 18 over
+	a 17 and never reaches a 19. It should arrive just before an item becomes useful, not after.
+
+	WIDEST must stay above CLOSEST. Equal values collapse the band to a single level and
+	quietly starve items of recipients.
+]]
 ns.Data.LEVEL_GAP_WIDEST = 2
 ns.Data.LEVEL_GAP_CLOSEST = 1
 
 --[[
-	Above the use level, closest to the bottom first. Not profile.consumableLevelGap, the sender's
-	spare threshold, which wants to be large; this one wants to be small.
+	How far ABOVE its use level a consumable's recipients are looked for, with RankCandidates
+	preferring whoever sits closest to the BOTTOM of that band: a level 21 Greater Healing
+	Potion goes to a 21 over a 23, because the point is somebody who drinks it now.
+
+	ONE RULE FOR EVERY CONSUMABLE. Each flavor folder's Scan-Food, Scan-Potions, Scan-Scrolls and
+	Scan-Oils-Stones files share a shape and carry no per-item level range, so there is nothing to branch on.
+
+	DELIBERATELY NOT profile.consumableLevelGap, which answers the opposite question: that is
+	the sender's threshold for when a potion counts as spare, and wants to be large or a level
+	60 gives away what they are still drinking. This one wants to be small.
 ]]
 ns.Data.CONSUMABLE_RECIPIENT_GAP = 2
 
--- Enforced only in Features/Match-Roster.lua's AddResults, the one door every source uses.
+--[[
+	Levels 1 to 4 are where bank and profession alts sit.
+
+	ENFORCED IN ONE PLACE, Features/Match-Roster.lua's AddResults, because that is the single door
+	every recipient comes through -- /who results, the guild roster, anything added later. A
+	copy of this rule per source is a copy that can drift.
+]]
 ns.Data.MIN_RECIPIENT_LEVEL = 5
 
 --[[
-	Ritual of Summoning unlocks at 20 and summoning alts park there. Wider than the guild roster's
-	always-on rule, because a stranger is an opt-in guess where a guildmate's parked alt is known.
+	The band a stranger warlock is skipped in while the Recipients panel's Ignore Warlocks switch
+	is on: Ritual of Summoning unlocks at 20, and summoning alts park there, drifting a few levels
+	before they stop. Wider than the guild roster's always-on rule (Features/Recipients-Guild.lua),
+	because a stranger is an opt-in guess the player made, where a guildmate's parked alt is known.
 ]]
 ns.Data.SUMMONER_MIN_LEVEL = 20
 ns.Data.SUMMONER_MAX_LEVEL = 25
@@ -136,10 +190,14 @@ ns.Data.SUMMONER_MAX_LEVEL = 25
 -- Consumable Level Gap
 --------------------------------------------------------------------------------
 
--- Zero is the "All Consumables" sentinel, not a gap: it lifts the level rule in Features/Scan-Bags.lua.
+--[[
+	The stops the options panel offers; Features/Utilities.lua labels and snaps them. Zero
+	is a sentinel rather than a gap: it reads as "All Consumables" and lifts the level rule in
+	Features/Scan-Bags.lua entirely. The rest mean "at least this far past the item's own level".
+]]
 ns.CONSUMABLE_GAP_ORDER = { 0, 5, 10, 15, 20 }
 
--- Keys of ns.Guild.OFFLINE_DAYS, in display order.
+-- The stops the Ignore Offline Guild Members dropdown offers, in display order: keys of ns.Guild.OFFLINE_DAYS.
 ns.GUILD_OFFLINE_ORDER = { "WEEK", "TWO_WEEKS", "NEVER" }
 
 --------------------------------------------------------------------------------
@@ -147,8 +205,10 @@ ns.GUILD_OFFLINE_ORDER = { "WEEK", "TWO_WEEKS", "NEVER" }
 --------------------------------------------------------------------------------
 
 --[[
-	Counted from the alt's own level. Position matters: an alt that never picked starts on the
-	first BELOW stop and the last ABOVE stop. "ANY" lifts the top end outright.
+	The stops the My Alts pane offers for the lowest and highest gear each alt is mailed, counted
+	from its own level, in display order. "ANY" lifts the top end outright: anything the alt will
+	ever grow into. A new alt starts on the first stop of the one and the last of the other, gear
+	at its own level and up.
 ]]
 ns.ALT_LEVELS_BELOW_ORDER = { 0, 1, 2, 3 }
 ns.ALT_LEVELS_ABOVE_ORDER = { 1, 2, 3, "ANY" }
@@ -157,7 +217,11 @@ ns.ALT_LEVELS_ABOVE_ORDER = { 1, 2, 3, "ANY" }
 -- Consumable Kinds
 --------------------------------------------------------------------------------
 
--- One list for the options panel and the mail window, so neither can name or order a kind differently.
+--[[
+	The kinds a player switches on and off one by one, in the order the options panel and the
+	mail window both draw them. One list and one map of locale keys, so the two surfaces cannot
+	name or order a kind differently. Features/Scan-Bags.lua says which kinds each row is.
+]]
 ns.CONSUMABLE_KIND_ORDER = { "FOOD", "DRINK", "POTION", "SCROLL", "OIL_STONE" }
 
 ns.CONSUMABLE_KIND_STRINGS = {
@@ -173,8 +237,12 @@ ns.CONSUMABLE_KIND_STRINGS = {
 --------------------------------------------------------------------------------
 
 --[[
-	A constant, not a setting: a gray from a stranger reads as junk. Gear only: Features/Scan-Bags.lua
-	returns a listed consumable before the rarity checks.
+	The lowest quality worth mailing a stranger: a letter from somebody you have never met
+	containing a gray reads as junk rather than a gift. A constant, not a setting -- a floor
+	below uncommon has no use that is not "send something worse".
+
+	GEAR ONLY. Features/Scan-Bags.lua returns a listed consumable before the rarity checks,
+	so this never tests one: a low-level water is worth having whatever its rarity.
 ]]
 ns.Data.MIN_RARITY = (Enum and Enum.ItemQuality and Enum.ItemQuality.Uncommon) or 2
 

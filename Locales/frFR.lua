@@ -8,7 +8,7 @@ end
 --------------------------------------------------------------------------------
 
 L["ADDON_TITLE"] = "Play It Forward"
-L["ADDON_SHORT_NAME"] = "Play It Forward"
+L["ADDON_SHORT_NAME"] = "PIF"
 -- The mail window's title, followed by " // " and ADDON_SHORT_NAME.
 L["WINDOW_TITLE"] = "Fenêtre de distribution"
 L["CHAT_LOADED"] =
@@ -20,10 +20,10 @@ L["CHAT_OPTIONS_IN_COMBAT"] = "Par mesure de sécurité, l'interface des options
 --------------------------------------------------------------------------------
 
 --[[
-	Captions on the window's Gear and Consumables ticks, the twins of Distribute Gear and Distribute
-	Consumables. Shorter than the panel's labels because the bar is narrow; the tooltips, the kind
-	ticks and the dropdown values are the panel's own strings, so a setting is never explained two
-	ways.
+	Captions on the window's Gear and Consumables ticks, the twins of the What to Give Away page's
+	Enable Gear Gifts and Enable Consumable Gifts. Shorter than the panel's labels because the bar is
+	narrow; the tooltips, the kind ticks and the dropdown values are the panel's own strings, so a
+	setting is never explained two ways.
 ]]
 L["WINDOW_GEAR_LABEL"] = "Équipement"
 L["WINDOW_CONSUMABLES_LABEL"] = "Consommables"
@@ -48,8 +48,9 @@ L["BUTTON_NEEDS_MAILBOX"] = "Boîte aux lettres requise"
 L["BUTTON_STOP"] = "Arrêter"
 
 --[[
-	The search behind Find Recipients. SendWho only answers a real button press, so a blocked call
-	is explained instead of reading as a dead press.
+	The search behind Find Recipients, filed here with that button rather than under Distributing:
+	nothing is being sent when it prints. SendWho only answers from a real button press, so a
+	blocked call is explained instead of reading as a dead press.
 ]]
 -- From Rescan for Better Match, pressed while the last search is still out or throttled.
 L["WHO_WAIT"] = "Nouvelle recherche dans %d s. Réessayez quand le bouton affiche Chercher des destinataires."
@@ -58,6 +59,7 @@ L["WHO_BLOCKED"] =
 
 -- The menu the gift tab on Blizzard's mail frame opens on hover.
 L["REOPEN_MENU_OPEN"] = "Ouvrir la fenêtre de distribution"
+L["REOPEN_MENU_CLOSE"] = "Fermer la fenêtre de distribution"
 L["REOPEN_MENU_OPTIONS"] = "Options de %s"
 -- The row that puts the window back beside the mail frame at its first size.
 L["REOPEN_MENU_RESET_POSITION"] = "Réinitialiser la position de la fenêtre"
@@ -93,16 +95,10 @@ L["SECTION_SENT"] = "Envoyés"
 	moves to its own Disenchant section only when Disenchant Unmatched Gear is on.
 
 	ONE KEY FOR TWO SURFACES, the section band and the row label, so the one word cannot drift.
-	Every other section and row pair says something different on each ("Pending Match" over rows
-	that read "No Recipient").
+	Pending Match and Stats Couldn't Be Read share their section keys with their rows the same way.
 ]]
 
 L["WINDOW_KEPT"] = "Conservé"
-
--- Row labels are Title Case, like the dropdown's own actions.
-L["ROW_NO_RECIPIENT"] = "Aucun destinataire"
--- The section band's words, reordered as a row label, so one state is not named two ways.
-L["ROW_UNREADABLE"] = "Caractéristiques non lues"
 
 L["PICKER_KEEP_OPTION"] = "Garder l'objet"
 L["PICKER_NONE_IN_RANGE"] = "Personne dans la tranche de niveaux. Appuyez sur Chercher des destinataires."
@@ -152,6 +148,7 @@ L["TOOLTIP_RECIPIENT_KEPT"] = "Aucune classe n'en veut, il reste donc dans vos s
 L["TOOLTIP_RECIPIENT_DISENCHANT"] = "Personne ne peut l'utiliser, il part donc chez %s pour être désenchanté."
 
 -- The row's tick box. Every row starts ticked; unticking keeps the item, and stays unticked.
+L["TOOLTIP_CHECK_TITLE"] = "Donner"
 L["TOOLTIP_CHECK_SEND"] = "Envoyé quand vous appuyez sur Distribuer. Décochez pour le garder."
 L["TOOLTIP_CHECK_WAITING"] = "Attribué dès qu'une recherche trouve quelqu'un. Décochez pour le garder."
 -- On the dimmed tick of a row Distribute can never mail as it stands.
@@ -246,7 +243,10 @@ L["OPTIONS_WELCOME"] = "Activer le message de bienvenue"
 L["OPTIONS_WELCOME_DESCRIPTION"] = "Affiche la version et le rappel des paramètres à la connexion."
 
 L["OPTIONS_FEATURES_HEADER"] = "Fonctionnalités"
--- The root panel's Features switches: Enable and each feature's name.
+-- The root panel's Features switches name each feature; each feature's own page switches it with Enable.
+L["OPTIONS_FEATURE_GEAR"] = "Cadeaux d'équipement"
+L["OPTIONS_FEATURE_CONSUMABLES"] = "Cadeaux de consommables"
+L["OPTIONS_FEATURE_SHARE"] = "Partage de l'insigne"
 L["OPTIONS_ENABLE_GEAR"] = "Activer les cadeaux d'équipement"
 L["OPTIONS_ENABLE_CONSUMABLES"] = "Activer les cadeaux de consommables"
 L["OPTIONS_ENABLE_SHARE"] = "Activer le partage de l'insigne"
@@ -270,9 +270,7 @@ L["OPTIONS_GIVE_AWAY_INTRO"] =
 	"Choisissez ce que vous donnez aux autres joueurs. Vous pouvez aussi modifier l'équipement et les consommables à tout moment en haut de la Fenêtre de distribution."
 L["OPTIONS_MAX_RARITY_DESCRIPTION"] =
 	"La rareté la plus élevée proposée. Rien au-dessus n'est jamais listé, pour qu'un bon butin ne parte pas par erreur."
-L["OPTIONS_DISTRIBUTE_GEAR"] = "Distribuer l'équipement"
 L["OPTIONS_DISTRIBUTE_GEAR_DESCRIPTION"] = "Proposer les armes et armures liées quand équipées."
-L["OPTIONS_DISTRIBUTE_CONSUMABLES"] = "Distribuer les consommables"
 L["OPTIONS_DISTRIBUTE_CONSUMABLES_DESCRIPTION"] =
 	"Proposer la nourriture, les boissons, les potions, les parchemins, les huiles et les pierres de bas niveau devenus trop faibles pour vous."
 --[[
@@ -288,7 +286,7 @@ L["OPTIONS_CONSUMABLE_GAP_DESCRIPTION"] =
 	"De combien de niveaux vous devez dépasser un consommable avant qu'il compte comme superflu. À 20 ou plus, une eau de niveau 35 est proposée dès que vous atteignez le niveau 55. Tous les consommables propose tous ceux de vos sacs, quel que soit votre niveau."
 
 --[[
-	One switch per kind, drawn under Distribute Consumables and again in the mail window from
+	One switch per kind, drawn under Enable Consumable Gifts and again in the mail window from
 	ns.CONSUMABLE_KIND_STRINGS, so both surfaces use these words. Concepts, not game names.
 ]]
 L["OPTIONS_KIND_FOOD"] = "Nourriture"
@@ -543,7 +541,6 @@ L["OPTIONS_GENEROSITY_ITEM_LEVELS"] = "Niveaux d'objet"
 L["OPTIONS_GENEROSITY_VALUE"] = "Valeur en or"
 
 -- Sharing the tally with nearby players.
-L["OPTIONS_SHARE_STATS"] = "Partager l'Insigne de générosité"
 L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
 	"Les joueurs proches de vous dans les villes et les auberges peuvent voir vos totaux dans votre infobulle. Le désactiver arrête le partage, mais vous voyez toujours les leurs, et vos propres totaux continuent de compter dans tous les cas."
 
