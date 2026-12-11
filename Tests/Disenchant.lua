@@ -137,6 +137,22 @@ test("with Disenchant on, kept gear is ready to send instead", function()
 	equal(ns.UI:StatusLine(), ns.L["STATUS_READY"]:format(1), "Distribute is the next step")
 end)
 
+test("the tab counts kept gear only while Disenchant has an enchanter", function()
+	local ns = load()
+	Stub.SetBackpack({ lowLevelPlate() })
+	MailFrame:Show()
+	ns.fire("MAIL_SHOW")
+	equal(ns.UI:MailboxTabCount(), 0, "kept, so not counted")
+
+	withEnchanter(ns)
+	ns.UI:SyncMailboxTab()
+	equal(ns.UI:MailboxTabCount(), 1, "counted once it goes to the enchanter")
+
+	ns.db.profile.disenchantUnmatched = false
+	ns.UI:SyncMailboxTab()
+	equal(ns.UI:MailboxTabCount(), 0, "and not once Disenchant is off")
+end)
+
 test("kept gear goes to the enchanter", function()
 	local ns = load()
 	withEnchanter(ns)

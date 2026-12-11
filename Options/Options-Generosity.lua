@@ -5,7 +5,17 @@ local AceGUI = LibStub("AceGUI-3.0")
 local GetColor = ns.GetColor
 local Kit = ns.OptionsKit
 
--- AceConfig cannot right-align a description, so the preview is an AceGUI widget the row names as its dialogControl.
+--[[
+	Your totals drawn as the unit tooltip draws them, so the panel shows exactly what other players
+	see when they hover over you: a tooltip backdrop, the top of your own tooltip, the branded
+	header, and each label left with its value right. AceConfig cannot right-align a description,
+	so this is a small AceGUI widget the panel's one description row names as its dialogControl.
+	The lines come from Generosity:BlockLines, the tooltip's own, and are read again on every
+	redraw of the panel.
+
+	It answers the calls AceConfig makes on a description's Label (SetText, SetFontObject, the
+	image setters) and sizes itself to its lines, as a tooltip does.
+]]
 local WIDGET = "PlayItForwardBadgePreview"
 local PAD = 8
 local COLUMN_GAP = 16
@@ -20,6 +30,11 @@ local function NewLine(box, justify, font)
 	return line
 end
 
+--[[
+	The top of your own unit tooltip, read when the panel draws so it is the character you are on:
+	your name in your class color, with your PvP title where the client gives one, then your level,
+	race and class.
+]]
 local function PlayerLines()
 	local className, classToken = UnitClass("player")
 	local race = UnitRace("player") or ""
@@ -57,7 +72,7 @@ local methods = {
 			self.header:GetStringWidth() + COLUMN_GAP + self.headerRight:GetStringWidth()
 		)
 
-		-- The unit's own lines, then a blank line, as the tooltip spaces its block.
+		-- Name, then level, race and class, then a blank line, as the tooltip spaces its own block.
 		local y = -PAD
 		self.nameLine:SetPoint("TOPLEFT", PAD, y)
 		y = y - self.nameLine:GetStringHeight() - LINE_GAP
@@ -137,13 +152,13 @@ function ns.BuildGenerosityOptions()
 		descIntro = Kit.Desc(L["OPTIONS_GENEROSITY_DESCRIPTION"], 1),
 		spacerIntro = Kit.Spacer(2),
 
-		-- Off stops only your broadcasts: theirs still show and the totals still count, so the preview isn't gated on it.
-		toggleShareStats = ns.OptionsProfileToggle(
-			"shareStats",
-			L["OPTIONS_SHARE_STATS"],
-			L["OPTIONS_SHARE_STATS_DESCRIPTION"],
-			3
-		),
+		--[[
+			The intro, the toggle, then the totals as the tooltip shows them. It is proximity-scoped
+			sharing: nearby players running the add-on see these totals on your tooltip, and you see
+			theirs on the same terms. Off stops your own broadcasts but not your view of theirs, and the
+			totals below keep counting either way, which is why they are not gated on it.
+		]]
+		toggleShareStats = Kit.FeatureSwitch("shareStats", 3),
 		spacerShare = Kit.Spacer(4),
 		-- Kit.Example's shape built from kit pieces: Kit.Example draws text, and the preview is a widget.
 		exampleLabel = Kit.Desc(Kit.Color("HELP", L["SAMPLE_EXAMPLE"]), 5),

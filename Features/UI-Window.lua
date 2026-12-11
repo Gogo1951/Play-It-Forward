@@ -23,7 +23,7 @@ local EDGE = 16
 local ROW_HEIGHT = 20
 local ROW_GAP = 8
 local GROUP_GAP = 16
--- Features/UI-Top-Bar.lua captures it at load.
+-- A tick in the top bar and on every row. Features/UI-Top-Bar.lua captures it at load.
 local TICK_SIZE = 16
 UI.TICK_SIZE = TICK_SIZE
 local ICON_SIZE = 20
@@ -52,25 +52,33 @@ local THUMB_ALPHA = 0.6
 local SCROLL_ROWS = 3
 local FRAME_WIDTH = 720
 local FRAME_HEIGHT = 512
--- No minimum width: FRAME_WIDTH is the narrowest, since the top bar is laid out for it.
+--[[
+	The corner grip's limits. The default width is also the narrowest, because the top bar is laid
+	out for it; the shortest still shows a few rows between the top bar and the buttons.
+]]
 local MIN_HEIGHT = 320
 local MAX_WIDTH = 1200
 local MAX_HEIGHT = 1008
 local ROW_INSET = 2 * EDGE + SCROLL_GUTTER
 --[[
-	The item column takes all spare width: a random suffix ("of the Monkey") ends the name and says
-	who the item is for. 208 fits a cross-realm name with its level.
+	The item column gets the room, and all of a wider window: a random suffix ("of the Monkey")
+	ends the name and is what says who the item is for. The widest recipient label is a cross-realm
+	name with its level, "Bubbafrances-Ashkandi (26)" shaped, which fits in 208.
 ]]
 local RECIPIENT_WIDTH = 208
 -- A floor: BuildFrame widens both buttons to the widest label.
 local BUTTON_WIDTH = 160
-local BUTTON_PAD = 32
+local BUTTON_PAD = 32 -- room around the label
 local BUTTON_GAP = 16
 local GRIP_SIZE = 16
 local TITLE_BAR_HEIGHT = 24
 local TITLE_BAR_RIGHT = 32
 
--- Bags Buffs & Buttons' portrait frame. Gift.tga keeps the gift centered, for this ring and the mailbox tab alike.
+--[[
+	The portrait frame Bags Buffs & Buttons' windows use, the gold gift in its portrait. A client
+	without it gets the plain frame and no portrait. Gift.tga keeps the gift centered, for this
+	ring and the mailbox tab alike.
+]]
 local FRAME_TEMPLATE = ns.PickTemplate("PortraitFrameTemplate", "BasicFrameTemplate", "BackdropTemplate")
 local PORTRAIT_ICON = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Includes\\Images\\Gift"
 local SENT_MARK = "Interface\\RaidFrame\\ReadyCheck-Ready"
@@ -81,6 +89,7 @@ local FONT = "GameFontHighlight"
 local FONT_HEADING = "GameFontNormal"
 
 local rows = {}
+-- The section bands, pooled like the rows.
 local headers = {}
 
 -- Unpacked once: ns.GetColorRGB mid-argument-list would keep only its first value.
@@ -94,7 +103,15 @@ local SENT_RANK = 6
 -- Frame construction
 --------------------------------------------------------------------------------
 
--- The one value field, top bar and rows alike. Text anchored on both sides, or a long value runs under the arrow.
+--[[
+	A dropdown: its current value, an arrow and a hover highlight. The top bar's and every row's
+	are built from this, so they cannot drift apart the way hand-rolled copies would. It carries no
+	caption: in the top bar the tick beside it names what it governs, as the toggle does in the
+	options panel.
+
+	The caller anchors it. The value text is anchored on both sides and ellipsized, or a long one
+	runs under the arrow.
+]]
 function UI.BuildDropdown(parent, width)
 	local button = CreateFrame("Button", nil, parent)
 	button:SetSize(width, FIELD_HEIGHT)
@@ -122,7 +139,7 @@ local function PlaceAtFirst(window)
 	window:ClearAllPoints()
 	local host = (UI.MailboxTabHost and UI:MailboxTabHost()) or MailFrame
 	if host then
-		window:SetPoint("TOPLEFT", host, "TOPRIGHT", (UI.MAILBOX_TAB_SIZE or 0) + 8, 0)
+		window:SetPoint("TOPLEFT", host, "TOPRIGHT", (UI.MAILBOX_TAB_SIZE or 0) + 32, 0)
 	else
 		window:SetPoint("CENTER", UIParent, "CENTER", 220, 0)
 	end
@@ -133,9 +150,9 @@ function UI:BuildFrame()
 		return UI.frame
 	end
 
-	-- A stock template, so ElvUI restyles it.
+	-- A stock template brings the chrome and, the point of using one, gets restyled by ElvUI.
 	local window = CreateFrame("Frame", "PlayItForwardMailFrame", UIParent, FRAME_TEMPLATE)
-	-- Clamped: a saved size can predate the current limits.
+	-- The size the player last left it at, held inside the grip's limits for a saved size from another build.
 	local size = ns.db.profile.windowSize
 	local width = math.min(MAX_WIDTH, math.max(FRAME_WIDTH, size.width or FRAME_WIDTH))
 	local height = math.min(MAX_HEIGHT, math.max(MIN_HEIGHT, size.height or FRAME_HEIGHT))
@@ -159,11 +176,10 @@ function UI:BuildFrame()
 	local pos = ns.db.profile.windowPos
 	if pos.point then
 		window:SetPoint(pos.point, UIParent, pos.relativePoint or "CENTER", pos.x or 0, pos.y or 0)
-	elseif MailFrame then
-		window:SetPoint("TOPLEFT", MailFrame, "TOPRIGHT", (UI.MAILBOX_TAB_SIZE or 0) + 8, 0)
 	else
-		window:SetPoint("CENTER", UIParent, "CENTER", 220, 0)
+		PlaceAtFirst(window)
 	end
+	-- Only draw our own backdrop when the client has neither frame template.
 	if FRAME_TEMPLATE == "BackdropTemplate" and window.SetBackdrop then
 		window:SetBackdrop({
 			bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -190,6 +206,7 @@ function UI:BuildFrame()
 		window:SetPortraitToAsset(PORTRAIT_ICON)
 	end
 
+	-- The templates supply CloseButton, so only build one when it did not.
 	local close = window.CloseButton
 	if not close then
 		close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
@@ -214,9 +231,14 @@ function UI:BuildFrame()
 	end)
 	window.titleBar = titleBar
 
+	-- The giftability controls along the top, Features/UI-Top-Bar.lua's.
 	UI:BuildTopBar(window)
 
-	-- The view reaches FIELD_GLOW into the gutter so a recipient field's glow isn't clipped.
+	--[[
+		The list hangs LIST_GAP under the kind ticks, so it moves with the top bar rather than a
+		number of its own. The view reaches FIELD_GLOW into the gutter so a recipient field's glow
+		isn't clipped.
+	]]
 	local scroll = CreateFrame("ScrollFrame", "PlayItForwardScroll", window)
 	scroll:SetPoint("TOPLEFT", EDGE, -(UI.TOP_BAR_BOTTOM + LIST_GAP))
 	scroll:SetPoint("BOTTOMRIGHT", -(EDGE + SCROLL_GUTTER - FIELD_GLOW), LIST_BOTTOM)
@@ -242,6 +264,10 @@ function UI:BuildFrame()
 	thumb:Hide()
 	window.scrollThumb = thumb
 
+	--[[
+		An empty list says so, or a window with nothing left reads as broken or still working.
+		The hint points at the top bar, the only thing that can list more.
+	]]
 	local emptyText = window:CreateFontString(nil, "OVERLAY", FONT)
 	emptyText:SetPoint("CENTER", scroll, "CENTER", 0, 8)
 	emptyText:SetText(L["WINDOW_EMPTY"])
@@ -281,7 +307,11 @@ function UI:BuildFrame()
 	ns.SkinWidget("Button", dist)
 	window.distributeButton = dist
 
-	-- Anchored to Distribute so it follows the buttons' width; wraps rather than clips.
+	--[[
+		The next step in words, so a press of Find Recipients that changes nothing still says whether
+		another will help. Anchored to Distribute so it follows the buttons' width; wraps rather than
+		clips.
+	]]
 	local status = window:CreateFontString(nil, "OVERLAY", FONT)
 	status:SetPoint("TOPLEFT", window, "BOTTOMLEFT", EDGE, BUTTONS_TOP - STATUS_INSET)
 	status:SetPoint("BOTTOMRIGHT", dist, "BOTTOMLEFT", -BUTTON_GAP, 0)
@@ -308,8 +338,10 @@ function UI:BuildFrame()
 	window.resizeGrip = grip
 
 	--[[
-		A loose ruler: an anchored font string reports the width it was given. One width for both,
-		or they resize underfoot as labels change; capped at half the room so the status keeps the rest.
+		A loose ruler, because a font string with both anchors set reports the width it was given
+		rather than the width it wants. Both buttons take the one width: sized to their own current
+		labels they would sit mismatched and resize underfoot as the labels change. Capped at half
+		the room so the status keeps the rest.
 	]]
 	local ruler = window:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 	ruler:Hide()
@@ -329,9 +361,15 @@ function UI:BuildFrame()
 	dist:SetSize(widest, BUTTON_HEIGHT)
 
 	--[[
-		Closing work lives on OnHide: Escape (UISpecialFrames) only calls Hide. Set after the
-		window:Hide() above, which would otherwise fire it before UI.frame exists. Still IsShown means
-		UIParent hid (Alt+Z), not a close. Sent clears on open too, for a send that landed after a close.
+		Escape closes it, the way it closes every other window the game opens -- the one thing
+		players reach for before the X.
+
+		THE CLOSING WORK LIVES ON OnHide, not on the X. UISpecialFrames only calls Hide, so
+		anything hung off the button alone would be skipped by Escape and the pairings, the query
+		plan and a half-finished mail run would all outlive the window. Registered after the
+		window:Hide() above, or building the frame would fire this before UI.frame exists.
+		OnHide also fires when UIParent hides (Alt+Z); IsShown stays true then, and that is no close.
+		Sent clears on open too, for a send that landed after a close.
 	]]
 	tinsert(UISpecialFrames, "PlayItForwardMailFrame")
 	window:SetScript("OnHide", function()
@@ -350,7 +388,11 @@ function UI:BuildFrame()
 	return window
 end
 
--- Position saved with every size: sizing from the corner can move the frame's anchor point.
+--[[
+	Where the window is and how big, both kept per profile. Read back from the frame after a drag
+	or a resize: sizing from the corner can move the frame's own anchor point, so the position is
+	saved again whenever the size is.
+]]
 function UI:SaveGeometry()
 	local window = self.frame
 	if not window then
@@ -374,6 +416,7 @@ function UI:ResetWindowPosition()
 	self:Relayout()
 end
 
+-- The rows, bands and list follow the window's width; the item column takes whatever it gains.
 function UI:Relayout()
 	local window = self.frame
 	if not (window and window.content) then
@@ -429,6 +472,7 @@ local function ItemIcon(link)
 	return (ok and icon) or UNKNOWN_ICON
 end
 
+-- Only above one: gear does not stack, so "x1" would say nothing on every gear row.
 local function CountSuffix(count)
 	if (count or 1) > 1 then
 		return (" " .. GetColor("MUTED") .. "x%d|r"):format(count)
@@ -472,7 +516,11 @@ local function GetRow(i)
 	row.check:SetScript("OnClick", function(self)
 		UI:ToggleRow(row._item, self:GetChecked() and true or false)
 	end)
-	-- Keeps its tooltip while disabled: a dimmed tick says why nothing can go yet.
+	--[[
+		Says what the tick does, which a row cannot show: on a bare row it decides whether the
+		item is searched for at all. On a dimmed tick it says why nothing can go yet, which is
+		why the box keeps its mouse scripts while disabled.
+	]]
 	row.check:SetMotionScriptsWhileDisabled(true)
 	row.check:SetScript("OnEnter", function(self)
 		local item = row._item
@@ -490,6 +538,8 @@ local function GetRow(i)
 			return
 		end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		-- A title, then the body, as the top bar's hints are drawn (Features/UI-Top-Bar.lua).
+		GameTooltip:SetText(L["TOOLTIP_CHECK_TITLE"], TITLE_R, TITLE_G, TITLE_B)
 		GameTooltip:AddLine(text, BODY_R, BODY_G, BODY_B, true)
 		GameTooltip:Show()
 	end)
@@ -513,7 +563,10 @@ local function GetRow(i)
 	button:SetScript("OnClick", function(self)
 		UI:OpenPicker(self:GetParent())
 	end)
-	-- No hover tooltip on purpose: the list it opens leads with the same reasoning.
+	--[[
+		No hover tooltip: the list it opens leads with the candidate count and best fit, or why
+		nobody can be offered the row, beside the names it explains, so a tooltip would say it twice.
+	]]
 	row.recipButton = button
 
 	row.sentTo = row:CreateFontString(nil, "OVERLAY", FONT)
@@ -547,15 +600,20 @@ local function GetRow(i)
 end
 
 --[[
-	Actionable rows first: the list outruns the window. Disenchant is its own section because the
-	enchanter is often also an alt, and the same name would sit twice under Matched.
+	Matched, then disenchant, then still-matchable, then unreadable, then kept: the list outruns
+	the window, so rows worth acting on must not fall below the fold. Unreadable outranks kept: it
+	wants a look.
+
+	DISENCHANT IS ITS OWN SECTION. Your enchanter is often an alt as well, and a gift to Gogomage
+	and dust for Gogomage would otherwise sit side by side under Matched, the same name on both.
+	Its rows carry the disenchant icon on their dropdowns too (UI:RecipientLabel).
 ]]
 local function DisplayRank(item)
 	if item.recipient then
 		return item.recipient.disenchant and 2 or 1
 	end
 	if item.state == ns.Matcher.GIFT then
-		return 3
+		return 3 -- scored, just nobody in range yet
 	end
 	if item.state == ns.Matcher.UNREADABLE then
 		return 4
@@ -639,6 +697,10 @@ function UI:ToggleSection(rank, checked)
 	end
 end
 
+--[[
+	Each band carries its row count, so a list running past the fold says how much waits below.
+	Counted first, since a band's header is placed before its rows.
+]]
 local function RenderList()
 	local order = DisplayOrder()
 	local counts = {}
@@ -651,6 +713,7 @@ local function RenderList()
 	for _, entry in ipairs(order) do
 		local rank = DisplayRank(entry.item)
 		if rank ~= lastRank then
+			-- The Disenchant band wears the same icon as its rows' dropdowns.
 			local header = (rank == 2) and (UI.DISENCHANT_ICON .. " " .. SECTION[rank]) or SECTION[rank]
 			out[#out + 1] = { header = header, count = counts[rank], rank = rank }
 			lastRank = rank
@@ -705,17 +768,22 @@ local function ShowItemRow(row, item)
 	if item.recipient then
 		row.recipButton.text:SetText(UI:RecipientLabel(item.recipient))
 	else
+		-- Each field shares its section heading's key on purpose, as Kept does, so one state has one name.
 		local label
 		if item.state == ns.Matcher.UNREADABLE then
-			label = L["ROW_UNREADABLE"]
+			label = L["SECTION_UNREADABLE"]
 		elseif item.state == ns.Matcher.GIFT then
-			label = L["ROW_NO_RECIPIENT"]
+			label = L["SECTION_NO_RECIPIENT"]
 		else
 			label = L["WINDOW_KEPT"]
 		end
 		row.recipButton.text:SetText(GetColor("MUTED") .. label .. "|r")
 	end
-	-- The dimmed tick is display only: item.send is left alone, so a hand pick brings the live tick back.
+	--[[
+		The row's own tick, live wherever it decides something: on a bare row, whether to
+		search. A row Distribute can never mail draws it empty and dimmed, for display only:
+		item.send is left alone, so a hand pick brings the live tick straight back.
+	]]
 	if UI:CanTick(item) then
 		row.check:SetChecked(item.send and true or false)
 		row.check:Enable()

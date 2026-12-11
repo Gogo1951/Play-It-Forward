@@ -5,8 +5,18 @@ local UI = ns.UI
 local MatchList = ns.MatchList
 
 --[[
-	The mailbox is the condition named on the button, the one the player fixes by walking. Reads
-	ns.AtMailbox, never ns.mailboxOpen: MAIL_CLOSED does not fire on every way out.
+	The mail window's Distribute button and status line, and which rows can be ticked: what the
+	player can do next, derived from the match list and the mailbox. Features/UI-Window.lua calls
+	UI:SyncDistributeButton after every redraw.
+]]
+
+--[[
+	Distribute is dead unless pressing it would send something: a mailbox open, because Mail-Sender
+	cannot attach without Blizzard's Send Mail panel, and a row ticked with somebody on it. The
+	mailbox is the one named on the button, being the condition the player fixes by walking.
+
+	Reads ns.AtMailbox, never ns.mailboxOpen: MAIL_CLOSED does not fire on every way out, and a
+	stale flag here is exactly the live button on a closed mailbox this guards against.
 ]]
 function UI:SyncDistributeButton()
 	if not (self.frame and self.frame.distributeButton) then
@@ -22,7 +32,10 @@ function UI:SyncDistributeButton()
 		return
 	end
 
-	-- A pressed Stop stays dead while the letter in hand finishes.
+	--[[
+		Back to Distribute at every pause, which is when the chat lines tell the player to press it.
+		A pressed Stop stays dead while the letter in hand finishes.
+	]]
 	if ns.Distributor:IsRunning() then
 		button:SetText(L["BUTTON_STOP"])
 		if ns.Distributor:StopRequested() then
@@ -57,8 +70,10 @@ function UI:CanTick(item)
 end
 
 --[[
-	Frame-free for Tests/Status-Line.lua; the first case that holds wins. Unticked rows count for
-	nothing, so a row set to Keep Item by hand is never nagged about.
+	The status line's words, off the frame so Tests/Status-Line.lua can read them. The first case
+	that holds wins. Kept gear is named only with Disenchant off, which only that switch can send
+	anywhere. Unticked rows count for nothing: the player is keeping them, and a row they set to
+	Keep Item by hand is never nagged about.
 ]]
 function UI:StatusLine()
 	local mailer = ns.Distributor

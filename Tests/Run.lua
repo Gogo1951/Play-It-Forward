@@ -1,6 +1,6 @@
 --[[
 	Runs the cases required below; a new case file must be added to the list. Exits non-zero on
-	any failure.
+	any failure, so it can be wired to a hook or a build step.
 
 		cd Play-It-Forward && lua5.1 Tests/Run.lua
 ]]

@@ -61,7 +61,11 @@ test("a rejected mail fails its job instead of stalling the run", function()
 
 	ns.fire("UI_ERROR_MESSAGE", 449, ERR_MAIL_DATABASE_ERROR)
 
-	-- The run moves on by itself after the short settle window, to the next item, not the timeout.
+	--[[
+		The run has to move on by itself. Waiting out the timeout is what produced the
+		message about a confirm dialog that was never there. It moves on after the short
+		settle window, on the next item rather than the refused one, which is the point.
+	]]
 	Stub.FireTimers()
 	equal(#Stub.sent, 2, "it moved straight on to the next item")
 	check(ns.Distributor._current.recipient ~= Stub.sent[1].recipient, "and is working on somebody else now")
@@ -78,7 +82,12 @@ test("the rejection is reported against the recipient it happened to", function(
 	check(printed(target), "named who it failed for: " .. target)
 end)
 
--- A name the server refuses will not start working this session; offering it again spends another item.
+--[[
+	A name the server will not accept is not going to start working during this
+	session, and the roster is a list of strangers where a stale name is expected
+	rather than exceptional. Offering them again just spends another item on the same
+	rejection.
+]]
 test("a recipient the server refused is not offered again", function()
 	local ns = load()
 	readyToSend(ns, 2)
@@ -135,8 +144,11 @@ test("the rest of a refused recipient's items stay unsent and the run goes on", 
 	equal(#ns.UI:Items(), 3, "nothing delivered yet, so every row is still listed")
 end)
 
--- UI_ERROR_MESSAGE carries everything from "You are too far away" to "Your inventory is full".
-
+--[[
+	UI_ERROR_MESSAGE carries everything from "You are too far away" to "Your inventory
+	is full". Treating any of them as a mail failure because one happened to land mid
+	send would fail jobs for reasons that have nothing to do with the mail.
+]]
 test("an unrelated error during a send is ignored", function()
 	local ns = load()
 	readyToSend(ns, 2)

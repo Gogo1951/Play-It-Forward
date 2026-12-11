@@ -1,7 +1,13 @@
 --[[
-	Who wants which stat. Spirit is weighted so "of the Whale" reaches a leveling priest. That moves
-	more than the score: Matcher:Coverage measures a class against every stat some class ranks, so
-	Spirit ranking at all changes who competes on every item carrying it.
+	Who wants which stat, and what that does to where an item goes.
+
+	Spirit is weighted so "of the Whale", Stamina and Spirit, reaches a leveling priest who
+	would wear it rather than the vendor pile.
+
+	Weighting it moves more than the score. Matcher:Coverage measures a class against
+	every stat some class ranks, so making Spirit rank at all changes the denominator on
+	every item carrying it -- that is the half worth pinning, because it decides who
+	competes rather than merely who scores.
 ]]
 
 local Harness = require("Harness")
@@ -12,7 +18,16 @@ local function load()
 	return Harness.LoadAddon(ADDON_ROOT)
 end
 
--- Built through Scanner:Describe, so stats normalize exactly as a real bag scan does.
+--[[
+	A cloth chest carrying whatever stats a case is about, built through
+	Scanner:Describe rather than by hand.
+
+	Describe is the add-on's own path from a link to a scored record, so the fixture
+	normalizes stats exactly the way a real bag scan does. A helper copying ITEM_MOD_*
+	keys across itself silently drops every key it does not copy, which turns an
+	Agility-and-Stamina roll into a pure Stamina item and makes a case about melee gear
+	quietly test nothing of the sort.
+]]
 local function cloth(ns, stats, name)
 	local def = Stub.Item({
 		name = name or "Test Robe",
@@ -40,9 +55,13 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-	Pins Features/Match-Derivations.lua's THE SCALE: a secondary 2 and a competes 3 sit either side
-	of ns.Data.CLASS_SHARE's 2.1 admission line against a primary 6. Read off ns.Data, so moving a
-	constant fails here rather than quietly rerouting every item.
+	What the Stat Weights block comment in Features/Match-Derivations.lua promises is pinned
+	here, and this is the pin it names: the gap between a secondary 2 and a competes 3 is one
+	point and it is categorical, because ns.Data.CLASS_SHARE puts the admission line at 2.1
+	against a primary 6. Move the constant and one of these fails rather than every item
+	quietly rerouting.
+
+	Read off ns.Data rather than restated, so tuning a number is what breaks the case.
 ]]
 test("the point scale straddles the contention line", function()
 	local ns = load()
@@ -54,8 +73,10 @@ test("the point scale straddles the contention line", function()
 end)
 
 --[[
-	The same boundary on a real pair: the rogue builds on Agility, the warrior takes it as a
-	secondary. The weights are asserted too, so an edit to either cannot leave this passing.
+	The same boundary as behavior, on a real pair rather than on the numbers alone: a
+	rogue builds on Agility at 6 and a warrior takes it as a secondary, so the rogue
+	competes and the warrior stays a fallback. The weights are asserted too, or a later
+	edit to either would leave the case passing while proving something else.
 ]]
 test("a secondary weight is admitted but never in contention against a primary", function()
 	local ns = load()
@@ -105,6 +126,10 @@ test("only warlocks rank stamina", function()
 	end
 end)
 
+--[[
+	The reason for weighting it. Unweighted, a plain Stamina green scores zero for every
+	class in the game and goes to the vendor; a leveling warlock wears it.
+]]
 test("a plain stamina item reaches a warlock instead of the vendor", function()
 	local ns = load()
 	local item = cloth(ns, { ITEM_MOD_STAMINA_SHORT = 6 }, "Stamina Robe")
@@ -115,9 +140,16 @@ test("a plain stamina item reaches a warlock instead of the vendor", function()
 end)
 
 --[[
-	Why the warlock's Stamina weight is 2, not 3: Stamina is on most items, so at 3 he competes for
-	Agility and Strength rolls he cannot use and takes them on level proximity. At 2 he stays below
-	classShare's line, and a plain Stamina green is still his alone.
+	THE REASON THE WARLOCK'S STAMINA WEIGHT IS 2 AND NOT 3, pinned so it cannot drift back.
+
+	On the scale a 3 contends and a 2 is only ever a fallback. Stamina sits on most items
+	in the game, so a warlock crossing that line competes for nearly all of them -- at 3 he
+	enters contention for Agility and Strength rolls he can do nothing with, and takes them
+	off rogues and warriors on level proximity.
+
+	At 2 his claim on a two-stat melee roll lands below CLASS_SHARE's boundary and he
+	stays out of it. The item the weight was actually for, a plain Stamina green, is
+	his either way: he is the only class with any claim on it at all.
 ]]
 test("a warlock does not compete for melee gear that happens to carry stamina", function()
 	local ns = load()
@@ -135,11 +167,18 @@ test("a warlock does not compete for melee gear that happens to carry stamina", 
 	check(contains(bear, "DRUID"), "a feral druid, the nearest strength wearer to cloth, competes for it")
 end)
 
--- Tests/Item-Rules.lua owns Intellect and Spirit; below is coverage on combinations no rule names.
+--[[
+	The Intellect-and-Spirit case is not decided here. Coverage would demote the mage off
+	an "of the Owl" roll, because a priest ranks both halves and he ranks one -- and the
+	Match-Rules files overrule that with "Intellect and Spirit is for priests, mages and
+	druids". Tests/Item-Rules.lua owns it; what is left below is the same mechanism on a
+	combination no rule names.
+]]
 
 --[[
-	Coverage leaves Stamina out: it is on most items, and counting it would put a mage at half of
-	the commonest caster suffix. The warlock, who weighs Stamina too, is still the best fit.
+	Coverage leaves Stamina out: it is on most items in the game and everybody's, so counting it
+	would put a mage at half of the commonest caster suffix and out of contention for it. The
+	warlock, who weighs the Stamina too, is still the best fit; every Intellect cloth wearer competes.
 ]]
 test("of the Eagle is every intellect class's, best for a warlock", function()
 	local ns = load()
@@ -173,8 +212,10 @@ test("of the Whale reaches a priest instead of the vendor", function()
 	check(not contains(verdict.admitted, "MAGE"), "a mage cannot: he scores nothing on it")
 end)
 
--- Weighting Spirit must not touch an item carrying none; coverage is where that could go wrong.
-
+--[[
+	A pure Intellect item must not have moved. Nothing about weighting spirit should
+	touch an item that carries none, and coverage is exactly where that could go wrong.
+]]
 test("an item with no spirit on it is unchanged", function()
 	local ns = load()
 	local plain = cloth(ns, { ITEM_MOD_INTELLECT_SHORT = 9 }, "Plain Robe")

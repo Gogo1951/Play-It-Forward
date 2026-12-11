@@ -2,8 +2,9 @@
 	Who a potion goes to. The rules are shaped like the gear ones in Tests/Item-Rules.lua: they set
 	who is in contention and leave everybody else admitted behind.
 
-	Potions, not food: the Scan-Food files' mana restorers are all water, and a rule reading only
-	"restores mana" would put mages behind priests for it.
+	POTIONS, NOT FOOD, and that distinction is the whole care in this file. The Scan-Food files'
+	mana restorers are all water, and a rule reading only "restores mana" would put mages behind
+	priests for water, when a mage drinks more of it than anybody in the game.
 ]]
 
 local Harness = require("Harness")
@@ -93,7 +94,9 @@ end)
 
 --------------------------------------------------------------------------------
 
--- Why the rules name a form: water restores mana and is not a potion.
+--[[
+	The reason the rules name a form. Water restores mana and is not a potion.
+]]
 
 test("water is not a mana potion", function()
 	local ns = load()

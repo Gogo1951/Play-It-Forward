@@ -1,8 +1,10 @@
 --[[
-	The unit-tooltip block, through the real hook on the stub GameTooltip with recorders for
-	AddLine/AddDoubleLine. Three cases: a cached peer (block), an unknown player (no block, one
-	ping), yourself (live tally). GetTime is the stub clock, so the hover-ping throttle is quiet on
-	a first call and closed on an immediate second.
+	The unit-tooltip block. The hook is real -- Features/Generosity-Tooltip.lua installs it on the
+	stub GameTooltip at load -- so these drive the handler the client would, with recorders standing
+	in for AddLine/AddDoubleLine and GetUnit pointed at a chosen unit. The three cases the handler
+	tells apart: a cached peer (block), an unknown player (no block, one ping), and yourself (live
+	tally, always present). GetTime is the stub clock, so the hover-ping throttle is quiet on a first
+	call and closed on an immediate second.
 ]]
 
 local Harness = require("Harness")
@@ -49,7 +51,7 @@ test("a hovered peer with cached totals gets a Generosity block", function()
 	check(rows[2].left ~= nil and rows[2].left:find("Badge of Generosity") ~= nil, "the header names the block")
 	check(rows[2].left:find("|cffFFD100", 1, true) ~= nil, "the title in gold")
 	check(
-		rows[2].right ~= nil and rows[2].right:find("|cff808080Play It Forward", 1, true) ~= nil,
+		rows[2].right ~= nil and rows[2].right:find("|cff808080" .. ns.L["ADDON_SHORT_NAME"], 1, true) ~= nil,
 		"the Short Name muted"
 	)
 	check(rows[3].left ~= nil and rows[3].left:find("^ ") ~= nil, "rows are indented under the header")
@@ -154,7 +156,8 @@ end)
 
 --[[
 	The Classic clients (TBC Anniversary among them) expose TooltipDataProcessor, but GameTooltip
-	there fires only OnTooltipSetUnit, so without the data pipeline on the frame the script is hooked.
+	there still fires only OnTooltipSetUnit, so a post-call would never run and even your own
+	tooltip stayed bare. Without the data pipeline on the frame the script is hooked instead.
 ]]
 
 test("a processor without tooltip-data frames still hooks OnTooltipSetUnit", function()
@@ -197,7 +200,7 @@ test("the tooltip's lines, which the panel's preview draws too", function()
 	ns.db.global.stats.gifts = 338
 	local header, lines = ns.Generosity:BlockLines(ns.Generosity:Get())
 	check(header[1]:find("Badge of Generosity", 1, true), "the title on the left")
-	check(header[2]:find("Play It Forward", 1, true), "the Short Name on the right")
+	check(header[2]:find(ns.L["ADDON_SHORT_NAME"], 1, true), "the Short Name on the right")
 	equal(#lines, 4, "four rows")
 	check(lines[1][1]:find("|cffFFFFFF", 1, true), "labels white")
 	check(lines[1][2]:find("338", 1, true), "gifts on the right")

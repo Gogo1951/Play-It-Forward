@@ -5,6 +5,7 @@ local Kit = ns.OptionsKit
 
 local ConsumablesOff = ns.OptionsProfileOff("includeConsumables")
 
+-- Each character mail from here reaches, class-colored with its level, and its realm when not this one.
 local function DisenchanterValues()
 	local out = {}
 	local keys, mailable = ns.Alts:DisenchantChoices()
@@ -19,13 +20,6 @@ local function DisenchanterValues()
 		out[key] = label
 	end
 	return out
-end
-
--- The root panel's Features switch, under this panel's own caption.
-local function GiftSwitch(setting, nameKey)
-	local switch = Kit.FeatureSwitch(setting)
-	switch.name = L[nameKey]
-	return switch
 end
 
 --------------------------------------------------------------------------------
@@ -143,7 +137,7 @@ function ns.BuildGiveAwayOptions()
 		spacerIntro = Kit.Spacer(2),
 
 		-- One setting, so the switch is its caption: the select's values ("Rare & Lower") say what they mean.
-		gear = Kit.ToggleRow(3, GiftSwitch("includeGear", "OPTIONS_DISTRIBUTE_GEAR"), {
+		gear = Kit.ToggleRow(3, Kit.FeatureSwitch("includeGear"), {
 			control = {
 				type = "select",
 				desc = L["OPTIONS_MAX_RARITY_DESCRIPTION"],
@@ -160,7 +154,7 @@ function ns.BuildGiveAwayOptions()
 		}),
 
 		spacerConsumables = Kit.Spacer(4),
-		consumables = Kit.ToggleRow(5, GiftSwitch("includeConsumables", "OPTIONS_DISTRIBUTE_CONSUMABLES")),
+		consumables = Kit.ToggleRow(5, Kit.FeatureSwitch("includeConsumables")),
 		consumableLevelGap = Kit.SubLabelRow(6, ConsumablesOff, L["OPTIONS_CONSUMABLE_GAP"], {
 			type = "select",
 			desc = L["OPTIONS_CONSUMABLE_GAP_DESCRIPTION"],
@@ -173,6 +167,12 @@ function ns.BuildGiveAwayOptions()
 		}),
 		-- The five kind rows are added by AddConsumableKinds below, at orders 7.1 to 7.5.
 
+		--[[
+			The Distribute Gear shape again: one setting, so the toggle is its caption with the
+			select beside it, and no header or paragraph of its own -- the tooltip carries the
+			explanation, as Distribute Gear's does. The characters are read each time the panel
+			draws, so one that just logged in for the first time is there.
+		]]
 		spacerDisenchant = Kit.Spacer(8),
 		disenchant = Kit.ToggleRow(9, {
 			type = "toggle",

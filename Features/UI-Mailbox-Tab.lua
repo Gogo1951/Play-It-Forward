@@ -9,21 +9,23 @@ local Kit = ns.MenuKit
 --------------------------------------------------------------------------------
 
 --[[
-	Parented to UIParent, only anchored beside the mail window: a frame parented to a Blizzard panel
-	stays protected for good, and writing to the panel taints it.
+	A square tab with the add-on's gift on the right edge of Blizzard's mail frame, or of TSM's mail
+	window in its place, at every mailbox, the way Recipe Master hangs one off the profession
+	window. The window never opens by itself: a click on the tab opens it beside the tab, a second
+	click closes it, and the tab is lit while the window is up. With nothing to give, the tab is
+	still there, and the window says so.
+
+	PARENTED TO UIParent AND ANCHORED BESIDE the mail window, never parented to it and never
+	writing to it: a frame parented to a Blizzard panel stays protected for good, and anything
+	written to the panel taints it. Shown only while that window is, since it reads as part of it.
 ]]
 
-UI.MAILBOX_TAB_SIZE = 40 -- Features/UI-Window.lua opens the window clear of it
-local ICON_SIZE = 32
-local TAB_TOP = 48 -- clear of the mail frame's title
-local EDGE_SIZE = 16
-local INSET = 4
-local REST_DIM = 0.55
+-- Drawn by Menu-Kit (Style Guide → WINDOWS → Side Tabs). Features/UI-Window.lua opens the window clear of it.
+UI.MAILBOX_TAB_SIZE = Kit.SIDE_TAB_SIZE
 
 local GIFT_TEXTURE = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Includes\\Images\\Gift"
-local BACKDROP_TEMPLATE = BackdropTemplateMixin and "BackdropTemplate" or nil
 
-local tab, menu
+local tab
 
 local function WindowShown()
 	return UI.frame ~= nil and UI.frame:IsShown() == true
@@ -35,6 +37,12 @@ local function OpenWindow()
 	UI:Open()
 end
 
+local function CloseWindow()
+	UI:Close()
+	UI:SyncMailboxTab()
+end
+
+-- Back beside the mail frame at its first size. Features/UI-Window.lua owns the window's place.
 local function ResetWindowPosition()
 	if UI.ResetWindowPosition then
 		UI:ResetWindowPosition()
@@ -45,172 +53,65 @@ end
 -- Menu
 --------------------------------------------------------------------------------
 
--- Laid out as Good to Go's tab menu (Style Guide → MENUS). Frame-free, so Tests/ can read the rows.
+--[[
+	The mouse over the tab opens a small Menu-Kit menu off its corner (Style Guide → MENUS), laid out
+	as Good to Go's tab menu is: the window it opens as the header, gold, with the Short Name muted on
+	the right; the row that opens the window and the one that puts it back in its first place; then
+	the footer naming whose options open ("Play It Forward Options"). Read by Tests/ through
+	UI:MailboxTabMenuEntries, so the rows can be checked without a frame.
+]]
+-- Built each time the menu opens, so the first row says Open or Close as the window is.
 function UI:MailboxTabMenuEntries()
+	local shown = WindowShown()
 	local entries = {
 		{ kind = "header", left = L["WINDOW_TITLE"], right = L["ADDON_SHORT_NAME"] },
 		Kit.Spacer(),
-		{ kind = "action", left = L["REOPEN_MENU_OPEN"], closes = true, onClick = OpenWindow },
+		{
+			kind = "action",
+			left = shown and L["REOPEN_MENU_CLOSE"] or L["REOPEN_MENU_OPEN"],
+			closes = true,
+			onClick = shown and CloseWindow or OpenWindow,
+		},
 		{ kind = "action", left = L["REOPEN_MENU_RESET_POSITION"], closes = true, onClick = ResetWindowPosition },
 	}
 	Kit.OptionsRow(entries, L["REOPEN_MENU_OPTIONS"]:format(L["ADDON_SHORT_NAME"]))
 	return entries
 end
 
-local function BuildMenu()
-	menu = Kit.CreateMenu({
-		name = "PlayItForwardMailboxTabMenu",
-		-- Not a mini-map menu, so it leaves ns.ShowMenu and the rest unset.
-		publish = false,
-		build = function()
-			return UI:MailboxTabMenuEntries()
-		end,
-	})
-end
-
-local function ShowMenu()
-	if not menu then
-		BuildMenu()
-	end
-	menu:Show(tab, "hover")
-end
-
 -- Whether the menu is open now. For the Mailbox diagnostics report and Tests/.
 function UI:MailboxTabMenuShown()
-	return menu ~= nil and menu:IsShown() == true
+	return tab ~= nil and tab.menu ~= nil and tab.menu:IsShown() == true
 end
 
 --------------------------------------------------------------------------------
 -- Tab
 --------------------------------------------------------------------------------
 
--- The menu hides first: the window opens where it sits.
+-- A click opens the window, or closes it when it is up. The kit hides the menu first: the window opens where it sits.
 local function OnTabClick()
-	if menu then
-		menu:Hide()
-	end
 	if WindowShown() then
 		UI:Close()
 	else
 		OpenWindow()
 	end
-	-- A check button flips itself on every click; this puts it back to what the window says.
 	UI:SyncMailboxTab()
-end
-
-local function Build()
-	tab = CreateFrame("CheckButton", "PlayItForwardMailboxTab", UIParent, BACKDROP_TEMPLATE)
-	tab:SetSize(UI.MAILBOX_TAB_SIZE, UI.MAILBOX_TAB_SIZE)
-	if tab.SetBackdrop then
-		tab:SetBackdrop({
-			bgFile = "Interface\\Buttons\\WHITE8X8",
-			edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-			edgeSize = EDGE_SIZE,
-			insets = { left = INSET, right = INSET, top = INSET, bottom = INSET },
-		})
-		tab:SetBackdropColor(0, 0, 0, 0.9)
-	end
-
-	local icon = tab:CreateTexture(nil, "ARTWORK")
-	icon:SetSize(ICON_SIZE, ICON_SIZE)
-	icon:SetPoint("CENTER")
-	icon:SetTexture(GIFT_TEXTURE)
-
-	local highlight = tab:CreateTexture(nil, "HIGHLIGHT")
-	highlight:SetAllPoints(icon)
-	highlight:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
-	highlight:SetBlendMode("ADD")
-	local checked = tab:CreateTexture(nil, "OVERLAY")
-	checked:SetAllPoints(icon)
-	checked:SetTexture("Interface\\Buttons\\CheckButtonHilight")
-	checked:SetBlendMode("ADD")
-	tab:SetCheckedTexture(checked)
-
-	tab:RegisterForClicks("LeftButtonUp")
-	tab:SetScript("OnClick", OnTabClick)
-	tab:SetScript("OnEnter", ShowMenu)
-	tab:Hide()
-end
-
-local function Light(lit)
-	tab:SetChecked(lit)
-	if tab.SetBackdropBorderColor then
-		local red, green, blue = ns.GetColorRGB("TITLE")
-		local dim = lit and 1 or REST_DIM
-		tab:SetBackdropBorderColor(red * dim, green * dim, blue * dim, 1)
-	end
 end
 
 --------------------------------------------------------------------------------
 -- Which mailbox window
 --------------------------------------------------------------------------------
 
---[[
-	TSM's mail window has no name and TSM_API hands out only its crafting window, so it is found by
-	the file that made it (GetSourceLocation). A client without that gets no tab on TSM's window.
-]]
-local TSM_SOURCE = "TradeSkillMaster"
-
-local tsmFrame
-local hooked = setmetatable({}, { __mode = "k" })
-
-local function TSMMailUp()
-	if not (TSM_API and TSM_API.IsUIVisible) then
-		return false
-	end
-	local ok, visible = pcall(TSM_API.IsUIVisible, "MAILING")
-	return ok and visible == true
+-- One function, so the kit hooks TSM's window once. TSM's window showing or hiding syncs the tab.
+local function OnHostChange()
+	UI:SyncMailboxTab()
 end
 
-local function MadeByTSM(frame)
-	if not frame.GetSourceLocation then
-		return false
-	end
-	local ok, source = pcall(frame.GetSourceLocation, frame)
-	return ok and type(source) == "string" and source:find(TSM_SOURCE, 1, true) ~= nil
-end
-
-local function FindTSMFrame()
-	if tsmFrame and tsmFrame:IsShown() then
-		return tsmFrame
-	end
-	tsmFrame = nil
-	local best, bestArea = nil, 0
-	for _, child in ipairs({ UIParent:GetChildren() }) do
-		-- IsForbidden first: any other call on a forbidden child of UIParent is an error.
-		if not child:IsForbidden() and MadeByTSM(child) and child:IsShown() then
-			local area = (child:GetWidth() or 0) * (child:GetHeight() or 0)
-			if best == nil or area > bestArea then
-				best, bestArea = child, area
-			end
-		end
-	end
-	if best and not hooked[best] then
-		-- Catches TSM's own switch to the stock mail UI and back.
-		hooked[best] = true
-		best:HookScript("OnShow", function()
-			UI:SyncMailboxTab()
-		end)
-		best:HookScript("OnHide", function()
-			UI:SyncMailboxTab()
-		end)
-	end
-	tsmFrame = best
-	return best
-end
-
--- Shared so UI:Open and PlaceAtFirst put the window beside the same host, and for the Mailbox report.
+-- Blizzard's mail window, or TSM's in its place (Kit.MailboxHost). Shared so UI:Open and PlaceAtFirst put the window beside the same host.
 function UI:MailboxTabHost()
 	if not ns.AtMailbox() then
 		return nil
 	end
-	if MailFrame and MailFrame:IsShown() then
-		return MailFrame
-	end
-	if TSMMailUp() then
-		return FindTSMFrame()
-	end
-	return nil
+	return Kit.MailboxHost(OnHostChange)
 end
 
 -- Which window the tab sits on, in words, for the Mailbox diagnostics report.
@@ -227,7 +128,50 @@ function UI:WantsMailboxTab()
 	return self:MailboxTabHost() ~= nil
 end
 
-local anchoredTo
+local function Build()
+	tab = Kit.CreateSideTab({
+		name = "PlayItForwardMailboxTab",
+		icon = GIFT_TEXTURE,
+		host = function()
+			return UI:MailboxTabHost()
+		end,
+		onClick = OnTabClick,
+		menu = function()
+			return UI:MailboxTabMenuEntries()
+		end,
+	})
+end
+
+--------------------------------------------------------------------------------
+-- Ready count
+--------------------------------------------------------------------------------
+
+-- What the window would offer: gifts, plus leftover gear while Disenchant has an enchanter. Kept and unreadable rows don't count.
+local function ReadyCount()
+	local disenchanting = ns.db.profile.disenchantUnmatched and ns.Alts:Disenchanter() ~= nil
+	local count = 0
+	for _, item in ipairs(ns.MatchList:Items()) do
+		if item.state == ns.Matcher.GIFT or (disenchanting and ns.MatchList:Disenchantable(item)) then
+			count = count + 1
+		end
+	end
+	return count
+end
+
+local shownCount = 0
+
+--[[
+	With the window shut, the tab reads the bags itself: EnsureScan rescans only after a bag change
+	marked the scan stale, so a recheck with nothing new costs nothing. With the window open, the
+	window's own scan keeps the list current. Never mid-run: sent slots stay full until confirmed.
+]]
+local function SyncCount()
+	if not (WindowShown() or ns.Distributor:IsRunning()) then
+		ns.MatchList:EnsureScan()
+	end
+	shownCount = ReadyCount()
+	tab:SetCount(shownCount)
+end
 
 function UI:SyncMailboxTab()
 	local host = self:MailboxTabHost()
@@ -238,35 +182,57 @@ function UI:SyncMailboxTab()
 		Build()
 	end
 	if host then
-		if anchoredTo ~= host then
-			tab:ClearAllPoints()
-			tab:SetPoint("TOPLEFT", host, "TOPRIGHT", 0, -TAB_TOP)
-			anchoredTo = host
-		end
-		tab:Show()
-		Light(WindowShown())
+		SyncCount()
+		tab:SetLit(WindowShown())
 	else
-		tab:Hide()
+		shownCount = 0
+	end
+	tab:Sync()
+end
+
+-- How far down from the mail window's top the tab sits, or nil when it isn't up. For the Mailbox diagnostics report.
+function UI:MailboxTabTop()
+	if not self:MailboxTabShown() then
+		return nil
+	end
+	return tab.anchoredTop
+end
+
+--[[
+	The kit rechecks where the tab sits; this rechecks its count while at the mailbox, since the
+	bags can change with no event reaching the tab.
+]]
+local RECHECK = 0.5
+local ticker
+
+local function Recheck()
+	UI:SyncMailboxTab()
+	if not ns.AtMailbox() and ticker then
+		ticker:Cancel()
+		ticker = nil
 	end
 end
 
--- A mail add-on can show its window a frame or more after the mailbox reports itself.
-local SETTLE = 0.5
 function UI:SyncMailboxTabSoon()
 	self:SyncMailboxTab()
-	C_Timer.After(0, function()
-		UI:SyncMailboxTab()
-	end)
-	C_Timer.After(SETTLE, function()
-		UI:SyncMailboxTab()
-	end)
+	if not ticker then
+		ticker = C_Timer.NewTicker(RECHECK, Recheck)
+	end
+end
+
+-- The number on the tab, 0 while it shows none. For the Mailbox diagnostics report and Tests/.
+function UI:MailboxTabCount()
+	if not self:MailboxTabShown() then
+		return 0
+	end
+	return shownCount
 end
 
 function UI:MailboxTabShown()
-	return tab ~= nil and tab:IsShown() == true
+	return tab ~= nil and tab.frame:IsShown() == true
 end
 
 -- Whether the tab is lit for an open window. For Tests/.
 function UI:MailboxTabLit()
-	return tab ~= nil and tab:GetChecked() == true
+	return tab ~= nil and tab.frame:GetChecked() == true
 end

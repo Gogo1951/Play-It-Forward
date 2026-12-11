@@ -8,9 +8,28 @@ local DiagnosticsStrings = ns.DiagnosticsStrings
 -- Registration
 --------------------------------------------------------------------------------
 
--- Called at ADDON_LOADED, not at file scope: the Profiles builder reads ns.db. Register in tree order.
+--[[
+	Called from the saved-variables init point in Core rather than at file scope, because the
+	Profiles builder reads ns.db and registering at load would error. The tree:
+	  Play It Forward (General, the root)
+	    What to Give Away
+	    Recipients
+	      My Alts
+	      My Guilds
+	    Mail Message Text
+	    Badge of Generosity
+	    Profiles
+	    Feedback & Support
+	    Diagnostic Tools
+	Registration order is tree order within each level.
+]]
 
--- For ns:OptionsPanelRoute; the kit keeps its own copy to open by.
+--[[
+	For ns:OptionsPanelRoute; the kit keeps its own copy to open by. The ID is the only dependable
+	way back to this panel: AceConfigDialog overrides the category ID to the display name only on
+	clients lacking C_SettingsUtil.OpenSettingsPanel, so on a client that has it the ID is a
+	generated one and a name lookup finds nothing.
+]]
 local rootCategoryID
 
 function ns.RegisterOptionsPanels()
@@ -41,7 +60,11 @@ end
 -- Slash Commands
 --------------------------------------------------------------------------------
 
--- Mirrors the route the kit's ns:OpenOptionsPanel takes, for the diagnostics row: change them together.
+--[[
+	Mirrors the route the kit's ns:OpenOptionsPanel takes, for the diagnostics row: change them together.
+	Routed by the category ID captured at registration, because the display name is not an
+	identifier. The standalone window is a last resort a correctly registered panel never reaches.
+]]
 function ns:OptionsPanelRoute()
 	if Settings and Settings.OpenToCategory and rootCategoryID then
 		return "settings", true, "Settings.OpenToCategory, category ID " .. tostring(rootCategoryID)
@@ -49,7 +72,7 @@ function ns:OptionsPanelRoute()
 	return "standalone", false, "AceConfigDialog standalone window, outside the Options interface"
 end
 
--- No arguments: everything else worth reaching is a button.
+-- The one slash command, and it takes no arguments: everything else worth reaching is a button.
 SLASH_PLAYITFORWARD1 = "/pif"
 SlashCmdList.PLAYITFORWARD = function()
 	ns:OpenOptionsPanel()

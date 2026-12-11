@@ -8,7 +8,7 @@ end
 --------------------------------------------------------------------------------
 
 L["ADDON_TITLE"] = "Play It Forward"
-L["ADDON_SHORT_NAME"] = "Play It Forward"
+L["ADDON_SHORT_NAME"] = "PIF"
 -- The mail window's title, followed by " // " and ADDON_SHORT_NAME.
 L["WINDOW_TITLE"] = "分發視窗"
 L["CHAT_LOADED"] =
@@ -20,10 +20,10 @@ L["CHAT_OPTIONS_IN_COMBAT"] = "基於安全考量，戰鬥中無法開啟設定�
 --------------------------------------------------------------------------------
 
 --[[
-	Captions on the window's Gear and Consumables ticks, the twins of Distribute Gear and Distribute
-	Consumables. Shorter than the panel's labels because the bar is narrow; the tooltips, the kind
-	ticks and the dropdown values are the panel's own strings, so a setting is never explained two
-	ways.
+	Captions on the window's Gear and Consumables ticks, the twins of the What to Give Away page's
+	Enable Gear Gifts and Enable Consumable Gifts. Shorter than the panel's labels because the bar is
+	narrow; the tooltips, the kind ticks and the dropdown values are the panel's own strings, so a
+	setting is never explained two ways.
 ]]
 L["WINDOW_GEAR_LABEL"] = "裝備"
 L["WINDOW_CONSUMABLES_LABEL"] = "消耗品"
@@ -48,8 +48,9 @@ L["BUTTON_NEEDS_MAILBOX"] = "需要開啟信箱"
 L["BUTTON_STOP"] = "停止"
 
 --[[
-	The search behind Find Recipients. SendWho only answers a real button press, so a blocked call
-	is explained instead of reading as a dead press.
+	The search behind Find Recipients, filed here with that button rather than under Distributing:
+	nothing is being sent when it prints. SendWho only answers from a real button press, so a
+	blocked call is explained instead of reading as a dead press.
 ]]
 -- From Rescan for Better Match, pressed while the last search is still out or throttled.
 L["WHO_WAIT"] = "%d 秒後再次搜尋。等按鈕顯示為尋找收件者時再試。"
@@ -58,6 +59,7 @@ L["WHO_BLOCKED"] =
 
 -- The menu the gift tab on Blizzard's mail frame opens on hover.
 L["REOPEN_MENU_OPEN"] = "開啟分發視窗"
+L["REOPEN_MENU_CLOSE"] = "關閉分發視窗"
 L["REOPEN_MENU_OPTIONS"] = "%s 選項"
 -- The row that puts the window back beside the mail frame at its first size.
 L["REOPEN_MENU_RESET_POSITION"] = "重設視窗位置"
@@ -93,16 +95,10 @@ L["SECTION_SENT"] = "已寄出"
 	moves to its own Disenchant section only when Disenchant Unmatched Gear is on.
 
 	ONE KEY FOR TWO SURFACES, the section band and the row label, so the one word cannot drift.
-	Every other section and row pair says something different on each ("Pending Match" over rows
-	that read "No Recipient").
+	Pending Match and Stats Couldn't Be Read share their section keys with their rows the same way.
 ]]
 
 L["WINDOW_KEPT"] = "保留"
-
--- Row labels are Title Case, like the dropdown's own actions.
-L["ROW_NO_RECIPIENT"] = "無收件者"
--- The section band's words, reordered as a row label, so one state is not named two ways.
-L["ROW_UNREADABLE"] = "屬性讀取失敗"
 
 L["PICKER_KEEP_OPTION"] = "保留物品"
 L["PICKER_NONE_IN_RANGE"] = "等級範圍內沒有人。請按尋找收件者。"
@@ -151,6 +147,7 @@ L["TOOLTIP_RECIPIENT_KEPT"] = "沒有職業需要它，所以它會留在你的�
 L["TOOLTIP_RECIPIENT_DISENCHANT"] = "沒有人能使用它，所以會寄給 %s 分解。"
 
 -- The row's tick box. Every row starts ticked; unticking keeps the item, and stays unticked.
+L["TOOLTIP_CHECK_TITLE"] = "贈送"
 L["TOOLTIP_CHECK_SEND"] = "按下分發時寄出。取消勾選即可保留。"
 L["TOOLTIP_CHECK_WAITING"] = "搜尋一找到人就會配對。取消勾選即可保留。"
 -- On the dimmed tick of a row Distribute can never mail as it stands.
@@ -241,7 +238,10 @@ L["OPTIONS_WELCOME"] = "啟用歡迎訊息"
 L["OPTIONS_WELCOME_DESCRIPTION"] = "登入時顯示版本和設定提醒。"
 
 L["OPTIONS_FEATURES_HEADER"] = "功能"
--- The root panel's Features switches: Enable and each feature's name.
+-- The root panel's Features switches name each feature; each feature's own page switches it with Enable.
+L["OPTIONS_FEATURE_GEAR"] = "裝備贈送"
+L["OPTIONS_FEATURE_CONSUMABLES"] = "消耗品贈送"
+L["OPTIONS_FEATURE_SHARE"] = "徽章分享"
 L["OPTIONS_ENABLE_GEAR"] = "啟用裝備贈送"
 L["OPTIONS_ENABLE_CONSUMABLES"] = "啟用消耗品贈送"
 L["OPTIONS_ENABLE_SHARE"] = "啟用徽章分享"
@@ -265,9 +265,7 @@ L["OPTIONS_GIVE_AWAY_INTRO"] =
 	"選擇要贈送給其他玩家的物品。你也可以隨時在分發視窗頂端變更裝備和消耗品。"
 L["OPTIONS_MAX_RARITY_DESCRIPTION"] =
 	"提供的最高品質。高於此品質的物品永遠不會列出，因此好東西不會被誤寄出去。"
-L["OPTIONS_DISTRIBUTE_GEAR"] = "分發裝備"
 L["OPTIONS_DISTRIBUTE_GEAR_DESCRIPTION"] = "提供裝備後綁定的武器和護甲。"
-L["OPTIONS_DISTRIBUTE_CONSUMABLES"] = "分發消耗品"
 L["OPTIONS_DISTRIBUTE_CONSUMABLES_DESCRIPTION"] =
 	"提供你已用不到的低等級食物、飲料、藥水、卷軸、武器油和磨石。"
 --[[
@@ -283,7 +281,7 @@ L["OPTIONS_CONSUMABLE_GAP_DESCRIPTION"] =
 	"你需要比消耗品高出多少級，它才算作多餘。設為 20 或以上時，35 級的水會在你達到 55 級時提供。所有消耗品會提供背包裡的每一件，無論你的等級為何。"
 
 --[[
-	One switch per kind, drawn under Distribute Consumables and again in the mail window from
+	One switch per kind, drawn under Enable Consumable Gifts and again in the mail window from
 	ns.CONSUMABLE_KIND_STRINGS, so both surfaces use these words. Concepts, not game names.
 ]]
 L["OPTIONS_KIND_FOOD"] = "食物"
@@ -535,7 +533,6 @@ L["OPTIONS_GENEROSITY_ITEM_LEVELS"] = "物品等級"
 L["OPTIONS_GENEROSITY_VALUE"] = "金幣價值"
 
 -- Sharing the tally with nearby players.
-L["OPTIONS_SHARE_STATS"] = "分享慷慨徽章"
 L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
 	"在城市和旅店中，你附近的玩家可以在你的滑鼠提示中看到你的統計。關閉後將停止分享，但你仍能看到他們的統計，而你自己的統計無論如何都會繼續累計。"
 

@@ -1,10 +1,15 @@
 --[[
-	A whole bag's recipients from one press: every zone a band touches goes in one query, chunked
-	only when the character budget forces it.
+	Getting a whole bag's worth of recipients out of one press.
 
-	Class filters are one per query, never a list: the client honors a single c-"..." and drops the
-	rest of an OR'd set (observed on 1.15.9, 2026-07-23: a Warrior/Paladin/Rogue query answered with
-	paladins alone). A zoned query carries a filter only when exactly one class is wanted.
+	Every zone a band touches goes in one query, and the character budget is the real
+	constraint: chunking exists because one query is not always enough.
+
+	CLASS FILTERS ARE ONE PER QUERY, NEVER A LIST. The client honors a single c-"..."
+	and quietly drops the rest of an OR'd set -- observed live on 1.15.9 (2026-07-23),
+	where a Warrior/Paladin/Rogue query answered with paladins alone, the first filter
+	alphabetically. A zoned query carries the filter only when exactly one class is
+	wanted; otherwise the zones do the narrowing and the class filter is spent one
+	class per query in the widened stage.
 ]]
 
 local Harness = require("Harness")
@@ -59,7 +64,10 @@ test("every zone for a band goes in one query", function()
 	check(first:find("16%-19"), "carrying the band's levels")
 end)
 
--- A query listing several classes silently narrows to one.
+--[[
+	The invariant pinned to the observed bug: a query listing several classes silently
+	narrows to one, so no query may ever carry more than one class filter.
+]]
 test("no query ever carries more than one class filter", function()
 	local ns = load()
 	ns.Who:Plan({ { lo = 16, hi = 19, classes = { "WARRIOR", "PALADIN" } } })

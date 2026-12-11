@@ -34,7 +34,7 @@ Play-It-Forward/
 │   ├── Mists/                        Mists of Pandaria Classic
 │   ├── Wrath/                        No TOC lists it; stripped by .pkgmeta
 │   └── Mainline/                     No TOC lists it; stripped by .pkgmeta
-├── Diagnostics/                      Copied framework; Manifests.lua is this add-on's surface (API rows, reports, data sources, name lookups)
+├── Diagnostics/                      Diagnostics-Kit.lua is Common-Core's kit, copied unchanged; Manifests.lua is this add-on's own (reports, API rows, live tools, data sources, name lookups, event filters)
 ├── Features/
 │   ├── Core.lua                      Identity, AceDB lifecycle, other-client prune, ns:ApplyProfile, welcome, the ns.On dispatcher
 │   ├── Utilities.lua                 Tooltip reads, colors, names and realms, templates and ElvUI skinning, ns.AtMailbox, ns.AtRest
@@ -62,7 +62,7 @@ Play-It-Forward/
 │   ├── UI-Status.lua                 Distribute/Stop button state, status line, UI:CanTick
 │   ├── UI-Assignment.lua             A row's dropdown: header, candidates, manual picks, Never Give Away, row ticks
 │   ├── UI-Mailbox.lua                Mailbox open and close, Find Recipients, Distribute, roster pulls, returned gifts
-│   ├── UI-Mailbox-Tab.lua            The gift tab on the mail window's edge (Blizzard or TSM) and its hover menu
+│   ├── UI-Mailbox-Tab.lua            The gift tab (a Menu-Kit side tab) on the mail window's edge: host, ready count, hover menu
 │   ├── Generosity.lua                Account-wide giving tally in global.stats
 │   ├── Generosity-Broadcast.lua      Shares the tally with nearby players over YELL add-on messages
 │   └── Generosity-Tooltip.lua        A peer's totals at the foot of their unit tooltip
@@ -99,9 +99,9 @@ Play-It-Forward/
 
 - **No mini-map button**: `Features/Minimap-Button.lua`, LibDataBroker-1.1 and LibDBIcon-1.0 are deliberately absent. The mailbox tab is the add-on's only button.
 - **`UI-Reopen-Button.lua` is gone**, replaced by `UI-Mailbox-Tab.lua`; nothing reopens the window from a button beside `MailFrame` any more.
-- **Diagnostics panel** lives in `Diagnostics/Options-Diagnostics.lua`, registered through Options-Kit like every other panel; never `Features/Diagnostics.lua` or `Options/Options-Diagnostics.lua`.
+- **Diagnostics panel** comes from Diagnostics-Kit (`ns.BuildDiagnosticsOptions`), registered through Options-Kit in `ns:RegisterOptionsPanels` like every other panel. The copied framework it replaced (`Diagnostics-Core`, `Event-Log`, `Report-Runner`, `Code-Reports`, `Settings-Reports`, `Validate-Data`, `Localization-Reports`, `Options-Diagnostics`) is gone; never bring a file of it back, or a `Features/Diagnostics.lua` or `Options/Options-Diagnostics.lua`.
 - **Nothing but `Flavor.lua`, `Data.lua` and `Default-Settings.lua` sits directly in `Data/`.** Game data and matching policy live in per-flavor copies and never return to a file every client loads.
-- **TOC order is load-bearing.** Within Features: `Menu-Kit` before `UI-Picker` and `UI-Window` (both capture `ns.MenuKit` at file scope); `Mail-Copy` after `Mail-Sender`; `Generosity-Broadcast` and `Generosity-Tooltip` after `Generosity`; the UI files in order `UI-Picker`, `UI-Window`, `UI-Top-Bar`, `UI-Status`, `UI-Assignment`, `UI-Mailbox`, `UI-Mailbox-Tab`, each capturing what an earlier one created (`ns.UI`, `ns.Picker`, `UI.TICK_SIZE`, `UI.FIELD_HEIGHT`). Some reads go the other way at call time only: `UI-Window` reads `UI.MAILBOX_TAB_SIZE`/`UI.MailboxTabHost`, `UI.DISENCHANT_ICON` and `UI.TOP_BAR_BOTTOM`. Options: `Options-Kit` first, `Options/Options.lua` last.
+- **TOC order is load-bearing.** Within Features: `Menu-Kit` before `UI-Picker` and `UI-Window` (both capture `ns.MenuKit` at file scope); `Mail-Copy` after `Mail-Sender`; `Generosity-Broadcast` and `Generosity-Tooltip` after `Generosity`; the UI files in order `UI-Picker`, `UI-Window`, `UI-Top-Bar`, `UI-Status`, `UI-Assignment`, `UI-Mailbox`, `UI-Mailbox-Tab`, each capturing what an earlier one created (`ns.UI`, `ns.Picker`, `UI.TICK_SIZE`, `UI.FIELD_HEIGHT`). Some reads go the other way at call time only: `UI-Window` reads `UI.MAILBOX_TAB_SIZE`/`UI.MailboxTabHost`, `UI.DISENCHANT_ICON` and `UI.TOP_BAR_BOTTOM`. Diagnostics: `Diagnostics-Kit` first (it creates `ns.diagnostics` and `ns.DiagnosticsStrings`, which `Manifests.lua` adds to at file scope), then `Manifests.lua`. Options: `Options-Kit` first, `Options/Options.lua` last.
 - **Each client loads one data folder.** Every flavor folder holds the same fourteen files, suffixed with the folder name, each declaring the same `ns.Data` tables:
 
 | File | Tables |
@@ -129,7 +129,7 @@ Play-It-Forward/
 - `Features/Core.lua` owns the one event frame (`ns.eventFrame`) and the one entry point, `ns.On(event, fn)`. A feature file never creates its own event frame: it would bypass the Diagnostics event log.
 - Several handlers can share an event; they run in registration order, which is TOC order.
 - `ns.EVENT_NAMES` fills as events register (registration is flavor-gated), so Event Registration tests exactly what this client took.
-- The dispatcher logs before calling handlers, behind `if ns.diagnostics.logging`, so diagnostics off costs one boolean read and an entry survives a handler error. `ns.diagnostics` comes from `Diagnostics/Diagnostics-Core.lua`, which loads after `Core.lua`; safe only because no registered event fires before every file has loaded.
+- The dispatcher logs before calling handlers, behind `if ns.diagnostics.logging`, so diagnostics off costs one boolean read and an entry survives a handler error. `ns.diagnostics` comes from `Diagnostics/Diagnostics-Kit.lua`, which loads after `Core.lua`; safe only because no registered event fires before every file has loaded.
 
 | Event | File | Does |
 |---|---|---|
@@ -152,7 +152,7 @@ Play-It-Forward/
 | `CHAT_MSG_ADDON` | `Generosity-Broadcast.lua` | A peer's tally or a ping; own prefix only |
 | `PLAYER_ENTERING_WORLD`, `PLAYER_UPDATE_RESTING` | `Generosity-Broadcast.lua` | Broadcast presence; the throttle absorbs refires, and resting catches entering town without a loading screen |
 
-- Deliberate registrations and hooks outside `ns.On`: the Event Registration report's throwaway probe frame (`Diagnostics/Code-Reports.lua`), the Who panel deafening (`Recipients-Who.lua`), and the `OnShow`/`OnHide` hooks on TSM's mail window (`UI-Mailbox-Tab.lua`).
+- Deliberate registrations and hooks outside `ns.On`: the Event Registration report's throwaway probe frame (Diagnostics-Kit's), the Who panel deafening (`Recipients-Who.lua`), the mailbox tab's count ticker (`UI-Mailbox-Tab.lua`), and Menu-Kit's own `OnShow`/`OnHide` hooks on TSM's mail window and `OnUpdate` on the side tab.
 
 ### Combat Lockdown
 
@@ -181,9 +181,9 @@ Play-It-Forward/
 - **Cold item cache**: `C_Item.GetItemInfo` nil rejects the slot as `NOT_CACHED`, never treats it as empty. `GET_ITEM_INFO_RECEIVED` counts only for an item the last scan rejected that way (`Scanner:IsPending`) and resolved with `success ~= false`. Without it a cold cache reads as an empty bag and the window lists nothing. `pendingItems` is wiped only by `Scanner:Scan`; `ScanAll` adds to it without wiping.
 - **Debounced rescan** (`Match-List.lua`): neither event scans. `ScanSoon` sets `bagsDirty` and arms `SCAN_DEBOUNCE` only when `WouldRescan()` holds: database exists, no distribution run busy, and the window is shown. The timer re-asks `WouldRescan()`.
   - Window shown: `EnsureScan` plus `UI:Assign()`, against the pool already found, plan left alone (re-planning would throw away a Rescan for Better Match mid-run).
-  - Window shut: `bagsDirty` stays set; the next open pays for one scan (`EnsureScan` in the tab's click).
+  - Window shut: `bagsDirty` stays set; the next `EnsureScan` pays for one scan: the tab's click, or the tab's count at a mailbox (`SyncCount`, `UI-Mailbox-Tab.lua`).
   - Excluded during a run: Distributor slots stay full until each send is confirmed, and the deliveries' own `BAG_UPDATE` brings the scan back.
-- **A mailbox opening only puts up the tab**: every report (`MAIL_SHOW`, `OnShow`, interaction manager, the Distributor's own `MailFrame:Show`) runs `MailboxOpened`, which scans nothing and opens nothing. A window left open from before is redrawn, except while `Distributor.busy`.
+- **A mailbox opening only puts up the tab**: every report (`MAIL_SHOW`, `OnShow`, interaction manager, the Distributor's own `MailFrame:Show`) runs `MailboxOpened`, which opens nothing. A window left open from before is redrawn, except while `Distributor.busy`. The only scan it causes is the tab's count, and only when the bags are stale.
 - **Stats read twice, merged by max per stat, never summed** (`NormalizedStats`): `GetItemStats` resolves the base item and misses random suffixes; the tooltip renders the item as seen. Both report fixed stats, so a sum doubles them. `record.statRead` keeps each source's answer for Item Verdict.
 - **Tooltip read** (`ns.ReadTooltip`, `Utilities.lua`): `C_TooltipInfo.GetHyperlink` first, hidden `PlayItForwardScanTooltip` otherwise. A `C_TooltipInfo` read counts only with real text (without `SurfaceArgs` every `leftText` is nil).
 - **Tooltip parsing** (`Scan-Tooltip.lua`, `Tooltip:StatsFromLines`, pure so the API report and tests can feed literal lines). `STAT_BY_NAME` and `FORMAT_READERS` are built on first call. Each line: `CleanLine`, skip non-stat lines (Use:, Chance on hit:, set bonuses, built from `ITEM_SPELL_TRIGGER_ONUSE`, `ITEM_SPELL_TRIGGER_ONPROC`, `ITEM_SET_BONUS`, plus the `(N)` inactive set shape), then readers in order:
@@ -332,10 +332,10 @@ Play-It-Forward/
 
 - `PlayItForwardMailFrame` (`UI-Window.lua`): sizes and gaps on the Spacing Scale except the row icon and row height and the title strip (`TITLE_BAR_HEIGHT`, `TITLE_BAR_RIGHT`). The scrollbar is the add-on's own thin thumb in a narrow gutter, no template. Title text through Menu-Kit's `Kit.WindowTitle`, centered (README-Notes). Portrait `Gift.tga` via `PortraitFrameTemplate`, falling back through `ns.PickTemplate` (which returns the last name even when that template is missing). Skinned for ElvUI through `ns.SkinWidget`/`ns.SkinScrollFrame` when present.
 - **Geometry**: resizable; `UI:SaveGeometry` writes `profile.windowPos`/`windowSize`, whose `point`/`width` fields mean the player moved or sized it. Position is saved with every resize, since sizing from the corner can move the anchor. `UI:ResetWindowPosition` (tab menu) empties both, restores `FRAME_WIDTH`×`FRAME_HEIGHT` and calls `PlaceAtFirst`.
-- **Placement is written three times**: `UI:BuildFrame` and `PlaceAtFirst` (`UI-Window.lua`) and `UI:Open` (`UI-Mailbox.lua`) each put an undragged window `UI.MAILBOX_TAB_SIZE` plus a gap right of `UI:MailboxTabHost()`, clear of the tab. Change one, change all three.
+- **Placement is written twice**: `PlaceAtFirst` (`UI-Window.lua`, which `UI:BuildFrame` also calls) and `UI:Open` (`UI-Mailbox.lua`) each put an undragged window `UI.MAILBOX_TAB_SIZE` plus a gap right of `UI:MailboxTabHost()`, clear of the tab. Change one, change both.
 - Never opens by itself: only the mailbox tab and its menu open it. Never auto-closes.
 - **Top bar** (`UI-Top-Bar.lua`, `UI:BuildTopBar`): mirrors the options panels, writing the same profile keys. Each tick's tooltip is the panel's own description. A dropdown hides while its tick is off; kind ticks dim instead. Second line: the Disenchant tick (`profile.disenchantUnmatched`) and the enchanter dropdown (`UI:OpenDisenchanterPicker` → `ns.Alts:SetDisenchanter`, `UI:SyncDisenchanterButton`). `UI:SyncControls` is the one redraw entry point (ticks, panel setters, `ns:ApplyProfile`); a change runs `UI:Rescan()` and `ns.RefreshSettings()`. The list hangs from `UI.TOP_BAR_BOTTOM`.
-- **Sections**: Matched, Disenchant (labeled `ns.DisenchantName()`, computed once at file load), Pending Match, Stats Couldn't Be Read, Kept, Sent (no tick); then score, then bag order. Disenchant is its own section because the enchanter is often also an alt, whose name would otherwise appear twice under Matched; `UI:RecipientLabel`'s icon does the same on the row. Each heading shows a row count and a tick (`UI:SectionTick`, `UI:ToggleSection`) that skips rows already in the asked state, so it never pins a pairing the allocator made.
+- **Sections**: Matched, Disenchant (labeled `ns.DisenchantName()`, computed once at file load), Pending Match, Stats Couldn't Be Read, Kept, Sent (no tick); then score, then bag order. Disenchant is its own section because the enchanter is often also an alt, whose name would otherwise appear twice under Matched; `UI:RecipientLabel`'s icon does the same on the row. A row with no name reads its section's own key (`WINDOW_KEPT`, `SECTION_NO_RECIPIENT`, `SECTION_UNREADABLE`), so one state has one name. Each heading shows a row count and a tick (`UI:SectionTick`, `UI:ToggleSection`) that skips rows already in the asked state, so it never pins a pairing the allocator made.
 - **Row ticks**: a dimmed tick is display only (`item.send` unchanged); `SetMotionScriptsWhileDisabled` keeps its tooltip saying why.
 - **Status and Distribute** (`UI-Status.lua`): `UI:StatusLine` (frame-free for `Tests/Status-Line.lua`) picks the first that holds: sending, stopped with ready rows, waiting on a search, ready (or away from a mailbox), Kept disenchantable gear with Disenchant off, done (Sent list). Distribute reads Requires Open Mailbox away from a mailbox (`ns.AtMailbox`, never `ns.mailboxOpen`), Stop during a run (disabled once a stop is requested), enabled only with a ticked row holding a recipient. Find and Distribute share one width, the widest label measured with a hidden ruler in `UI:BuildFrame`, capped at half the button row.
 - **Row dropdown** (`UI:PickerOptions`, `UI-Assignment.lua`, frame-free for `Tests/Manual-Assignment.lua`): `UI:PickerHeader` (count, band and `UI:BestFitLine`, or why nobody; an empty list gets a note), candidates under Your Alts (alphabetical) / Your Guild / Strangers (ranked), Disenchant (gear rows only; disabled, not hidden, with no enchanter) and Keep Item, Rescan for Better Match when `UI:RescanCanHelp`, then Never Give Away (`ns.Bags:NeverGive`). The recipient button has no tooltip; the header is where its reasoning lives. Notes beside names are information, never gates. Picking a name holding another unpinned row takes it; an alt's name never is. `UI:BestFitLine` reads contenders, and shows no line for a consumable that fits more than three classes equally.
@@ -345,12 +345,13 @@ Play-It-Forward/
 
 ### The Mailbox Tab
 
-- `UI-Mailbox-Tab.lua`, `PlayItForwardMailboxTab`: a `CheckButton` sized `UI.MAILBOX_TAB_SIZE` with `Gift.tga`, its top-left on the host window's top-right edge. Shows at a mailbox on the window `UI:MailboxTabHost` names (`UI:WantsMailboxTab`), whatever the Distribution Window is doing: `MailFrame` while it is shown, else TSM's mail window while `TSM_API.IsUIVisible("MAILING")` holds.
-- **Finding TSM's window**: it has no name, and TSM's API hands out only its crafting window, so `FindTSMFrame` picks the shown, largest direct child of `UIParent` whose `GetSourceLocation()` names a TradeSkillMaster file, then hooks its `OnShow`/`OnHide` to re-sync. `IsForbidden()` is asked first; any other call on a forbidden child errors. A client without `GetSourceLocation` gets no tab on TSM's window.
-- `MailboxOpened` syncs now, next frame and shortly after (`UI:SyncMailboxTabSoon`), since a mail add-on can show its window late. `UI:SyncMailboxTab` also runs from `Open`, `OnClosed`, `RecheckDistribute`.
-- Parented to `UIParent`, only anchored beside the host, and not skinned, so ElvUI's `StripTextures` can't take the icon.
-- Click: `MatchList:EnsureScan()` then `UI:Open()`, or `UI:Close()` when the window is up. Lit (checked) while the window is shown.
-- Hover opens a Menu-Kit menu (`Kit.CreateMenu`, `publish = false`, `PlayItForwardMailboxTabMenu`), rows from `UI:MailboxTabMenuEntries`: header (Short Name on its right), spacer, Open Distribution Window, Reset Window Position, then `Kit.OptionsRow`.
+- `UI-Mailbox-Tab.lua` drives a Menu-Kit side tab (`Kit.CreateSideTab`, `PlayItForwardMailboxTab`, `Gift.tga`; `UI.MAILBOX_TAB_SIZE` is `Kit.SIDE_TAB_SIZE`). The kit draws it, parents it to `UIParent` and anchors it on the host's right edge, never parenting to the mail window. It shows at a mailbox on the window `UI:MailboxTabHost` names (`UI:WantsMailboxTab`), whatever the Distribution Window is doing: `Kit.MailboxHost`, TSM's mail window while `TSM_API.IsUIVisible("MAILING")` holds and it can be found, else `MailFrame` while shown. TSM first because TSM's mailbox leaves `MailFrame` shown, moved off screen.
+- **Finding TSM's window** is the kit's: it has no name and TSM's API hands out only its crafting window, so the shown, largest `UIParent` child whose `GetSourceLocation()` names a TradeSkillMaster file wins, `IsForbidden()` asked first. Its `OnShow`/`OnHide` call `OnHostChange` (one function, so the kit hooks it once). A client without `GetSourceLocation` gets no tab on TSM's window.
+- **Stacking** is the kit's too: `SIDE_TAB_TOP` down from the host's top, or under any other shown, tab-sized frame already in the column off its right edge; kit tabs stack in creation order across add-ons. The kit re-syncs the tab's place on its own `OnUpdate` every `SIDE_TAB_RECHECK`. `UI:MailboxTabTop` reports where it sits.
+- **Count** on the icon (`SyncCount`, `tab:SetCount`): `ReadyCount`, the gifts plus leftover gear the window would send to the enchanter while Disenchant has one; kept and unreadable rows don't count. With the window shut and no run going it calls `MatchList:EnsureScan()` itself, which costs nothing unless the bags went stale. `UI:MailboxTabCount` reports it, for tests and the Mailbox report.
+- `MailboxOpened` syncs now (`UI:SyncMailboxTabSoon`) and starts a `RECHECK` ticker that re-syncs the count while at the mailbox, since the bags can change with no event reaching the tab; it cancels itself once `ns.AtMailbox()` is false. `UI:SyncMailboxTab` also runs from `Open`, `OnClosed`, `RecheckDistribute`.
+- Click (`OnTabClick`): `MatchList:EnsureScan()` then `UI:Open()`, or `UI:Close()` when the window is up; the kit hides the menu first. Lit (`tab:SetLit`) while the window is shown; the kit puts a check button's self-flip back after each click.
+- Hover opens the kit tab's menu (`PlayItForwardMailboxTabMenu`), rows built each time from `UI:MailboxTabMenuEntries`: header (Short Name on its right), spacer, Open or Close Distribution Window (by whether the window is shown), Reset Window Position, then `Kit.OptionsRow`.
 
 ### Giving Tally and Sharing
 
@@ -375,10 +376,10 @@ Play-It-Forward/
 - Registration deferred to `ns:RegisterOptionsPanels` at `ADDON_LOADED`, because the Profiles builder runs once at registration to read its localized name and needs `ns.db`. Order is tree order: the first call is the root (General); a parent registers before its children. Children: What to Give Away, Recipients (My Alts, My Guilds under it), Mail Message Text, Badge of Generosity, Profiles, Feedback & Support, Diagnostic Tools.
 - **Refresh**: `Kit.Set` and `Kit.FeatureSwitch` end with `ns.RefreshSettings()` (redraws every `ns.OPTIONS_REGISTRY` panel). A hand-written setter must call it itself (the Disenchanter dropdown, spec ticks, My Alts/My Guilds `Changed()` do). A setter changing giftability or anything ranking reads also calls `ns.RefreshMailWindow()` (`Options-Utilities.lua`): `UI:SyncControls()` if the window exists, `UI:Rescan()` always (which marks the scan stale with no window, `MatchList:MarkStale`).
 - `ns:ApplyProfile` is defined inside `OnAddonLoaded` (absent before it), and repeats `ns.RefreshMailWindow`'s two window calls after rebuilding weights, then `ns.RefreshSettings()`: change one, change both.
-- **Feature switches** need an `ns.FEATURES` entry (`Options-Utilities.lua`); `Kit.FeatureSwitch` errors at build time without one. Gear and consumables pass `apply = GiftSwitch(...)` to rescan. Badge of Generosity uses `ns.OptionsProfileToggle` on `shareStats` instead.
+- **Feature switches** need an `ns.FEATURES` entry (`Options-Utilities.lua`); `Kit.FeatureSwitch` errors at build time without one. The root panel names each by the entry's `name` (`OPTIONS_FEATURE_*`); each feature page draws the same switch with `Kit.FeatureSwitch(setting)`, captioned by `caption` (What to Give Away's gear and consumables rows, Badge of Generosity's Share). Gear and consumables carry `apply = GiftSwitch(...)` to rescan.
 - **Trees**: My Alts and My Guilds are tree groups; `Kit.PrepareTree(key, home)` seeds width and selection. The home function (current character's qualified name; `ns.Guild:CurrentKey()`) must return the same saved key the builder keys its nodes by. A tree group draws its non-group args once, full width, above the tree: that is where Send to Alts and My Guilds' offline limit and Add Guild sit.
 - Widths come from Options-Kit (`Kit.*` constants, published as `ns.OPTIONS_*`); panel-local splits sit in their files. Recipients' spec row widths come from `SpecWidth()`: the row split by the most specs any class has here, at least three.
-- **Resets** are `Kit.ResetRow`s with a confirm: the spec reset (grayed by `SpecsAtDefault`) wipes `profile.specs`; the mail reset clears both mail keys and is never grayed. Both kept by README-Notes.
+- **Resets** are `Kit.ResetRow`s with a confirm: the spec reset (grayed by `SpecsAtDefault`) wipes `profile.specs`; the mail reset clears both mail keys and is never grayed, since a `disabled` gate goes stale while the player types (the editor saves around AceConfig). Both kept by README-Notes.
 - **Mail editor** (`ADDON_NAME .. "_MailEditor"`, `Options-Mail.lua`): saves every keystroke via `Distributor:SaveCustomText`, bypassing AceConfig's set (a set redraws the panel and steals the cursor). Counts are bytes against `MAIL_FIELDS`. Widget traps:
   - A FontString wraps only when its text is set, so `Wrap` re-sets the text (cleared first, since the same string doesn't rewrap) at each new width.
   - Inside `OnSizeChanged` an anchored FontString still reports the old width, so the width is set by hand.
@@ -396,19 +397,19 @@ Play-It-Forward/
 - Exceptions (README-Notes): `SPEC_*` strings where the client cannot name a tree; English-only `EQUIP_PATTERNS` and `ENUS_FALLBACK`; English mail copy in every locale.
 - `CLASS_QUALIFIED_SPECS` (`Utilities.lua`) disambiguates tree names two classes share (`SPEC_PALADIN_Protection`, `SPEC_DRUID_Restoration`); a new shared name needs an entry plus its locale keys.
 - Zones are area records, not map records: `/who` matches the area name, and area and map names differ in some locales.
-- Diagnostics strings are not localized (`ns.DiagnosticsStrings`), including the `WHO_LABEL_*` query labels `Recipients-Who-Plan.lua` reads at call time, since Diagnostics loads after it.
+- Diagnostics strings are not localized (`ns.DiagnosticsStrings`, the kit's table), including the `WHO_LABEL_*` query labels `Manifests.lua` adds to it and `Recipients-Who-Plan.lua` reads at call time, since Diagnostics loads after it.
 
 ### Diagnostic Tools
 
-- Framework copied from Magic Eraser, plus two additions kept by README-Notes: API rows print their second return, and a report row can take a typed `input`. Its panel registers through Options-Kit. `Validate-Data.lua` reads tables off `ns.Data`. `ns:FormatCommaNumber` (`Utilities.lua`) exists only for this framework.
-- `Manifests.lua` holds this add-on's surface: `ns.DIAGNOSTIC_API_CHECKS` (including mailbox probes), the context reports (`ns:BuildMailboxReport`, `BuildBagScanReport`, `BuildRosterReport`, `BuildItemVerdictReport`, `BuildClassGroupsReport`, `BuildMailPreviewReport`, `BuildGenerosityReport`), `ns.DIAGNOSTIC_DATA_SOURCES` (one per flavor-folder file, `Game-IDs` validating `SPELL_IDS` as spells), `ns.DIAGNOSTIC_NAME_LOOKUPS` (built from the add-on's own data, so new stats, classes, specs and areas get rows unedited), `ns.DiagnosticsStrings.EVENT_LOG_EXAMPLES`.
+- The framework is Diagnostics-Kit (`Diagnostics/Diagnostics-Kit.lua`, read-only kit copy): runner, panel, Event Log, Taint Log and the shared reports, Validate Data included (it reads tables off `ns.Data`). Its header lists every manifest name it reads; `Manifests.lua` only fills them in. API rows print a check's second return, and a live tool can take a typed input: both are the kit's now. `ns:FormatCommaNumber` (`Utilities.lua`) has no callers left; the kit formats with its own `ns.FormatDiagnosticNumber`.
+- `Manifests.lua` holds this add-on's surface: `ns.DIAGNOSTIC_API_CHECKS` (including mailbox probes); `ns.DIAGNOSTIC_REPORTS_OWN` by tab (Settings: Mailbox, Bag Scan, Recipient Roster, Given Away Sharing, Display Context; Code: API Routes; Localization: Message Length: Outgoing Mail); `ns.DIAGNOSTIC_LIVE_TOOLS`, the Item Verdict and Class Groups boxes on Run Tests, each an `InputTool` keeping its value and output in `ns.diagnostics`; `ns.DIAGNOSTIC_DATA_SOURCES` (one per flavor-folder file, `Game-IDs` validating `SPELL_IDS` as spells); `ns.DIAGNOSTIC_NAME_LOOKUPS` (built from the add-on's own data, so new stats, classes, specs and areas get rows unedited); `ns.DIAGNOSTIC_EVENT_EXAMPLES`.
 - Reports call the live handlers' own tests (`MatchList:WouldRescan`, `UI:WantsMailboxTab`, `Distributor:IsMailError`, `ns:OptionsPanelRoute`) so a report cannot describe behavior the add-on does not have.
 - Three API rows feed literal lines (plain, color-wrapped, equip-effect) to `Tooltip:StatsFromLines` as regression guards; another counts how many `ERR_MAIL*` strings `IsMailError` recognizes.
-- **Event log filter** (`Diagnostics/Event-Log.lua`): `ns.DIAGNOSTIC_EVENT_EXCLUDE` is deliberately empty. Noisy events go through `ns.MESSAGE_ID_FILTERED_EVENTS` with a `correlated` predicate calling the handler's own test: `UI_ERROR_MESSAGE` (`IsMailError`), `CHAT_MSG_ADDON` (our prefix), `BAG_UPDATE` (`WouldRescan`), `GET_ITEM_INFO_RECEIVED` (`WouldRescanItem`). Filtered at capture, counted per event and id. Secret values (WoW Forever) are never compared or stringified: they log as `<secret>` and count under `SECRET_ID`; a predicate runs under `pcall` because the log runs ahead of the real handlers. `Tests/Event-Log-Noise.lua` pins it.
+- **Event log filters** (`Manifests.lua`, applied by the kit's log): nothing is excluded outright (`ns.DIAGNOSTIC_EVENT_EXCLUDE` is left unset). Each noisy event is classified per firing by the live handler's own test, called rather than restated: `ns.DIAGNOSTIC_MESSAGE_EVENTS` for events with an id (`UI_ERROR_MESSAGE` through `Distributor:IsMailError`, `GET_ITEM_INFO_RECEIVED` through `MatchList:WouldRescanItem`), `ns.DIAGNOSTIC_GATED_EVENTS` for those without (`CHAT_MSG_ADDON` on our prefix, `BAG_UPDATE` through `MatchList:WouldRescan`). Secret values (WoW Forever) are the kit's to handle (`ns.IsDiagnosticPlain`). `Tests/Event-Log-Noise.lua` pins it.
 
 ## Files That Change Together
 
-- **New registered event**: `ns.On` in its feature file, behind a flavor gate if the client may lack it (registering an unknown event throws); if noisy, a `ns.MESSAGE_ID_FILTERED_EVENTS` entry in `Diagnostics/Event-Log.lua` whose predicate calls the handler's own exposed test.
+- **New registered event**: `ns.On` in its feature file, behind a flavor gate if the client may lack it (registering an unknown event throws); if noisy, a `ns.DIAGNOSTIC_MESSAGE_EVENTS` or `ns.DIAGNOSTIC_GATED_EVENTS` entry in `Diagnostics/Manifests.lua` whose predicate calls the handler's own exposed test.
 - **New giftable consumable row**: the row in `Scan-Food`/`Scan-Potions`/`Scan-Scrolls`/`Scan-Oils-Stones` in every flavor folder whose client has it, with a nonzero use level (0 rejects as `NO_USE_LEVEL`); its `restores`/`buffs`/`enhances` value must exist in that folder's `CONSUMABLE_CLASSES`; a case in the matching `Tests/*-Rules.lua`.
 - **New consumable table or kind**: the file in all seven flavor folders and each TOC; `ns.CONSUMABLE_KIND_ORDER` and `ns.CONSUMABLE_KIND_STRINGS` (`Data/Data.lua`); its `consumableKinds` and `keepInBags` defaults; `CONSUMABLE_TABLES` (and `FOOD_KINDS` if food-like) in `Scan-Bags.lua`; its locale keys; a `DIAGNOSTIC_DATA_SOURCES` entry in `Manifests.lua`.
 - **New stat**: `STAT_MAP` (every key spelling any client returns), `Match-Specs` weights and `Match-Stat-Budget` cost in every folder; `ENUS_FALLBACK` or `EQUIP_PATTERNS` if it has no `ITEM_MOD_` global; `Tests/Stat-Scoring.lua`, `Tests/Tooltip-Parsing.lua`; rewrite `Tests/Outcomes/` via `Tests/Write-Outcomes.lua` once intended.
@@ -422,7 +423,8 @@ Play-It-Forward/
 - **New Features file**: the four TOCs at a position after everything it captures at file scope.
 - **Ranking sort keys**: `Matcher:RankCandidates`, `Matcher:CouldOutrank` (copies the keys) and `AnchorFor` (copies the anchor) in `Match-Ranking.lua`.
 - **Placement switches**: `SEARCH_ON_RANK` (`Recipients-Zones.lua`) is read against `Who:PlacementRank`'s numbers.
-- **Window placement**: `UI:BuildFrame`, `PlaceAtFirst`, `UI:Open`.
+- **Window placement**: `PlaceAtFirst` (`UI-Window.lua`) and `UI:Open` (`UI-Mailbox.lua`).
+- **What the tab counts**: `ReadyCount` (`UI-Mailbox-Tab.lua`) restates which rows the window would send; a new section or state that sends needs it too.
 - **Profile apply**: `ns:ApplyProfile` (`Core.lua`) and `ns.RefreshMailWindow` (`Options-Utilities.lua`).
 - **Saved-variables name**: the TOCs' `SavedVariables`, the `AceDB:New` literal in `Core.lua`, and `ns.SAVED_VARIABLES_NAME`.
 - **Custom mail subject**: changing `BuildSubject` changes which returned gifts `IsGiftSubject` recognizes.
@@ -437,11 +439,6 @@ Play-It-Forward/
 - `consumableLevelGap` of 0 is the All Consumables sentinel. A new kind in `ns.CONSUMABLE_KIND_ORDER` reaches existing profiles through AceDB's nested `consumableKinds` and `keepInBags` defaults.
 - No default item or spell lists, so no seeding. `characters` and `guilds` fill from the game; an alt's default `include` is computed, not stored. Fairness history is session-only.
 - Not settings, on purpose: `ns.Data.MIN_RARITY`, every matching constant, the `MAIL_POWERED_BY` footer.
-
-### Migration Chain
-
-- First names to full names (`Recipients-Alts.lua`, `Adopt` and `UpgradeFirstNames`): a WoW Forever character recorded under its first name alone is moved onto its `"First Last"` key, choices carried over. `MIGRATION (remove after 2026-12-05)`, with its tests in `Tests/Alts.lua`.
-
 ## Pitfalls & Why
 
 - **Calling `SendWho` outside a click**: blocked with no error and no event. Every query rides a button press; `ADDON_ACTION_BLOCKED` is caught only to explain one.
@@ -461,7 +458,8 @@ Play-It-Forward/
 - **Closing the window from `MailFrame`'s `OnHide`, or gating on `MailFrame:IsShown()`**: mail-replacement add-ons and the Who panel hide it at a mailbox. Use `ns.AtMailbox()`.
 - **Parenting a frame to `MailFrame`**: protected for good, and writing to the panel taints it. Parent to `UIParent`, anchor beside it.
 - **Skinning the mailbox tab**: ElvUI's `StripTextures` would take the icon. It is left unskinned.
-- **Calling anything but `IsForbidden()` first on an unknown `UIParent` child**: a forbidden frame errors. `FindTSMFrame` asks it first.
+- **Asking for `MailFrame` before TSM's window**: TSM's mailbox leaves `MailFrame` shown, moved off screen, so the tab would follow it there. `Kit.MailboxHost` asks TSM first.
+- **Calling anything but `IsForbidden()` first on an unknown `UIParent` child**: a forbidden frame errors. Menu-Kit's TSM search and side-tab stacking ask it first.
 - **Setting the window's `OnHide` before `BuildFrame` hides it**: it fires before `UI.frame` exists.
 - **Dropping an in-flight `/who` instead of cancelling it**: `EndQuery` restores Blizzard's frames and `SetWhoToUi`; skip it and the player's own `/who` is silent for the session.
 - **Re-planning a search mid-flight**: `Who:Plan` restarts from the first attempt. `Who:Prune` only removes.
@@ -505,7 +503,7 @@ Play-It-Forward/
 - **Answering our own YELL ping**: it echoes back and spends `BROADCAST_MIN_INTERVAL` on nobody.
 - **Hooking a tooltip because `TooltipDataProcessor` exists**: Classic clients never run its post-calls, and `HookScript` on a missing script type throws (Forever dropped `OnTooltipSetUnit`).
 - **Coloring Generosity values**: the money row ignores the prefix; everything stays white.
-- **Stringifying an event argument on WoW Forever**: a secret value errors when compared, concatenated or used as a key. The log goes through `IsPlain`; add-on messages drop secrets first.
+- **Stringifying an event argument on WoW Forever**: a secret value errors when compared, concatenated or used as a key. The kit's log goes through `ns.IsDiagnosticPlain`; add-on messages drop secrets first (`issecretvalue`).
 - **Opening an options panel by category name**: works on Era, floats the panel on TBC Anniversary. Use the ID `Kit.RegisterPanel` stored.
 - **A feature switch without an `ns.FEATURES` entry**: `Kit.FeatureSwitch` errors when the panel builds.
 - **A tree home key that differs from the node keys**: the tree opens on nothing. Both use the saved key.

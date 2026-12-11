@@ -11,10 +11,23 @@ end
 -- My Alts Panel
 --------------------------------------------------------------------------------
 
--- A tree group draws its non-group args once, full width, above the tree: Send to Alts sits there.
+--[[
+	Your own characters, nested under Recipients. childGroups = "tree" splits the panel in two,
+	Magic Eraser's list layout: every character down the left, the one picked on the right with a
+	tick to include it, the lowest and highest gear levels it is mailed, the specs it is mailed
+	gear for, and a Delete. The choices live on the saved entries themselves
+	(ns.db.global.characters), account-wide, because alts are.
+
+	The Send to Alts switch sits above the tree: a tree group draws its own non-group args once,
+	full width, between the title and the tree.
+
+	REGISTERED AS A BUILDER FUNCTION, so the rows are read again each time the panel is drawn: a
+	character logging in adds a row without a reload.
+]]
 
 local SPEC_WIDTH = 0.8
 
+-- The words for each stop, counted from the alt's own level so they read the same whatever it is.
 local function BelowValues()
 	local out = {}
 	for _, below in ipairs(ns.ALT_LEVELS_BELOW_ORDER) do
@@ -31,6 +44,7 @@ local function AboveValues()
 	return out
 end
 
+-- The two dropdowns turned into real levels for this alt, so the player sees what they set.
 local function LevelSummary(alt)
 	local low, high = ns.Alts:LevelRange(alt)
 	if high == math.huge then
@@ -39,6 +53,7 @@ local function LevelSummary(alt)
 	return Help(L["OPTIONS_ALT_LEVELS_RANGE"]:format(low, high))
 end
 
+-- A change to who is offered what re-reads the bags, and redraws this panel.
 local function Changed()
 	ns.RefreshMailWindow()
 	ns.RefreshSettings()
@@ -46,11 +61,15 @@ end
 
 local AltsOff = ns.OptionsProfileOff("sendToAlts")
 
--- Forever's "First Last" names are region-unique and its realm is an internal code ("CAMWOWUS1Realm1PvE"), so no realm shows.
+--[[
+	A "First Last" name, as WoW Forever gives, is unique across the region and never wears a realm:
+	Forever's realm is an internal code ("CAMWOWUS1Realm1PvE") nobody would recognize.
+]]
 local function HasSurname(alt)
 	return (alt.name or ""):find(" ", 1, true) ~= nil
 end
 
+-- The left column: the character as Magic Eraser lists one, "Name - Realm" in its class color, or "First Last" alone.
 local function TreeLabel(alt)
 	if HasSurname(alt) then
 		return ns.ColorName(alt.name, alt.class)
@@ -58,6 +77,7 @@ local function TreeLabel(alt)
 	return ns.ColorName((alt.name or "?") .. " - " .. (alt.realm or "?"), alt.class)
 end
 
+-- The right column's title: icon, name, level, and where it is when that is not here.
 local function PaneTitle(alt)
 	local label = ns.OptionsClassIcon(alt.class)
 		.. ns.ColorName(alt.name or "?", alt.class)
@@ -75,6 +95,7 @@ local function AltsOffLine()
 	end
 end
 
+-- The pane is narrower than a panel, so the gear level rows use their own label and control widths.
 local function LevelRow(order, caption, control)
 	control.name = ""
 	control.width = Kit.TREE_CONTROL_WIDTH
@@ -108,6 +129,11 @@ local function AltPane(key, alt)
 				Changed()
 			end,
 		},
+		--[[
+			Gear Levels: the lowest and highest gear this alt is mailed, each a label beside its
+			dropdown, a spacer between the rows and before the line turning both into real levels.
+			Stored only off the default.
+		]]
 		spacerLevels = Kit.Spacer(4),
 		levelsLabel = Kit.Header(L["OPTIONS_ALT_LEVELS"], 5),
 		levelsBelow = LevelRow(7, L["OPTIONS_ALT_LEVEL_LOWEST"], {
@@ -235,7 +261,11 @@ function ns.BuildAltsOptions()
 	if #alts == 0 then
 		args.altsEmpty = Kit.Desc(L["OPTIONS_ALTS_EMPTY"], 5)
 	end
-	-- Keyed by saved key, not position: the tree remembers its selection by arg key, and Kit.PrepareTree's home returns this key.
+	--[[
+		Keyed by the character's saved key, not its position: the tree remembers the selected node
+		by its arg key, so a key that moved when a character appeared would reselect another one.
+		Kit.PrepareTree's home returns this key.
+	]]
 	for index, row in ipairs(alts) do
 		args[row.key] = {
 			type = "group",
