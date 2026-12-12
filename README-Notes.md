@@ -4,12 +4,6 @@
 
 ## Exceptions
 
-### Diagnostics extensions
-
-- **Departs from:** DIAGNOSTIC TOOLS → Layout, Run Tests holding only live tools.
-- **Instead:** the two reports that read a pasted item link or a level sit on Run Tests as boxes with their own input, and a Code report prints what each API Endpoints row found.
-- **Why:** maintainer decision: reports that take a typed input and API rows that say what they found are upgrades the shared kit should carry, kept here until it does.
-
 ### One mail reset
 
 - **Departs from:** SAVED VARIABLES → Reset, a Reset per player-editable text input.

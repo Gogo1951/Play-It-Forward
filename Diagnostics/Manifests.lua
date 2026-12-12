@@ -2150,27 +2150,6 @@ function ns:BuildDisplayContextReport()
 end
 
 --------------------------------------------------------------------------------
--- API Routes
---------------------------------------------------------------------------------
-
---[[
-	The kit's API Endpoints prints a PASS or FAIL per row. Many rows here also say what they
-	found, such as which half of a modern/legacy pair answered; this prints those, and the
-	message of any row that threw.
-]]
-function ns:BuildApiRoutesReport()
-	local lines = { GetClientHeader(), "" }
-	for _, check in ipairs(ns.DIAGNOSTIC_API_CHECKS) do
-		local ok, result, detail = pcall(check[2])
-		local note = ok and detail or (not ok and tostring(result)) or nil
-		if note then
-			lines[#lines + 1] = string.format("[%s] %s -- %s", (ok and result) and "PASS" or "FAIL", check[1], note)
-		end
-	end
-	return table.concat(lines, "\n")
-end
-
---------------------------------------------------------------------------------
 -- Name Lookups
 --------------------------------------------------------------------------------
 
@@ -2530,13 +2509,27 @@ ns.DIAGNOSTIC_REPORTS_OWN = {
 	},
 	code = {
 		{
-			id = "apiRoutes",
-			title = "API Routes",
-			description = "Which way "
-				.. ns.ADDON_TITLE
-				.. " reached each game function where it had a choice, and what it found.",
-			build = function()
-				return ns:BuildApiRoutesReport()
+			id = "itemVerdict",
+			title = "Item Verdict",
+			description = "Explains one item: its stats from both sources, who can use it, and who it goes to.",
+			input = {
+				field = "verdictLink",
+				description = "Shift-click an item into the chat box, copy the link, and paste it here. A bare item id works too.",
+			},
+			build = function(value)
+				return ns:BuildItemVerdictReport(value)
+			end,
+		},
+		{
+			id = "classGroups",
+			title = "Class Groups",
+			description = "The specs each class counts, the armor groups for an item requiring the level you enter or your own level, and the weapon groups.",
+			input = {
+				field = "groupLevel",
+				description = "The item's required level. Leave it empty to use your own level.",
+			},
+			build = function(value)
+				return ns:BuildClassGroupsReport(value)
 			end,
 		},
 	},
@@ -2551,79 +2544,6 @@ ns.DIAGNOSTIC_REPORTS_OWN = {
 			count = { "OVER", ns.DiagnosticsStrings.MESSAGES_ALL_FIT, ns.DiagnosticsStrings.MESSAGES_SOME_OVER },
 		},
 	},
-}
-
---------------------------------------------------------------------------------
--- Live Tools
---------------------------------------------------------------------------------
-
---[[
-	The two reports that read one value of the player's: a box on Run Tests with the input, a Run
-	button and its own output. The value and the output live in ns.diagnostics, so they go with
-	the session, and switching the panel off clears both.
-]]
-local function InputTool(spec)
-	local function NoOutput()
-		return ns.diagnostics[spec.output] == nil
-	end
-	return {
-		build = function(order, ui)
-			local D = ns.DiagnosticsStrings
-			return ui.Box(spec.title, order, {
-				descIntro = ui.HelpDesc(spec.description, 1),
-				rowInput = ui.Row(2, {
-					{
-						type = "input",
-						name = "",
-						desc = spec.inputDescription,
-						width = ui.BOX_ROW_WIDTH - ui.LOG_BUTTON_WIDTH - ui.ROW_SLACK,
-						get = function()
-							return tostring(ns.diagnostics[spec.field] or "")
-						end,
-						set = function(_, value)
-							ns.diagnostics[spec.field] = value
-						end,
-					},
-					ui.Button(D.REPORT_RUN, spec.description, ui.LOG_BUTTON_WIDTH, function()
-						local ok, text = pcall(spec.build, ns.diagnostics[spec.field])
-						ns.diagnostics[spec.output] = ok and text or string.format(D.REPORT_ERROR, tostring(text))
-						ui.Refresh()
-					end),
-				}),
-				output = ui.ReportOutput(function()
-					return ns.diagnostics[spec.output]
-				end, 3, 8, NoOutput),
-				descCopy = ui.HelpDesc(D.COPY_HINT, 4, NoOutput),
-			})
-		end,
-		reset = function()
-			ns.diagnostics[spec.field] = nil
-			ns.diagnostics[spec.output] = nil
-		end,
-	}
-end
-
-ns.DIAGNOSTIC_LIVE_TOOLS = {
-	InputTool({
-		title = "Item Verdict",
-		description = "Explains one item: its stats from both sources, who can use it, and who it goes to.",
-		inputDescription = "Shift-click an item into the chat box, copy the link, and paste it here. A bare item id works too.",
-		field = "verdictLink",
-		output = "verdictReport",
-		build = function(link)
-			return ns:BuildItemVerdictReport(link)
-		end,
-	}),
-	InputTool({
-		title = "Class Groups",
-		description = "The specs each class counts, the armor groups for an item requiring the level you enter or your own level, and the weapon groups.",
-		inputDescription = "The item's required level. Leave it empty to use your own level.",
-		field = "groupLevel",
-		output = "groupsReport",
-		build = function(level)
-			return ns:BuildClassGroupsReport(level)
-		end,
-	}),
 }
 
 --------------------------------------------------------------------------------
