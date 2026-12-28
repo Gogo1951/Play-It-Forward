@@ -182,7 +182,8 @@ function UI:SyncMailboxTab()
 		Build()
 	end
 	if host then
-		SyncCount()
+		-- A failed count is reported, but never keeps the tab off the window.
+		xpcall(SyncCount, geterrorhandler())
 		tab:SetLit(WindowShown())
 	else
 		shownCount = 0

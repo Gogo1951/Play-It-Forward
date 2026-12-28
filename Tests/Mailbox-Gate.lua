@@ -99,6 +99,18 @@ test("the tab shows no count with nothing to give", function()
 	equal(ns.UI:MailboxTabCount(), 0, "kept gear isn't counted")
 end)
 
+test("an error reading the bags is reported and the tab still shows", function()
+	local ns = load()
+	ns.MatchList.EnsureScan = function()
+		error("the bags can't be read")
+	end
+
+	openMailbox(ns)
+
+	equal(ns.UI:MailboxTabShown(), true, "the tab is up")
+	check(#Stub.errors > 0, "and the error reached the error handler")
+end)
+
 test("the tab is there with nothing to give, too", function()
 	local ns = load()
 	Stub.SetBackpack({})

@@ -41,6 +41,7 @@ read_globals = {
 	"GetCoinTextureString",
 	"GetCurrentRegion",
 	"GetCVar",
+	"geterrorhandler",
 	"GetGuildInfo",
 	"GetGuildRosterInfo",
 	"GetGuildRosterLastOnline",

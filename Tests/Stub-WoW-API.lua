@@ -386,6 +386,13 @@ function Stub.Install()
 	end
 	-- WoW exposes this as a bare global; standalone Lua keeps it behind os.
 	time = os.time
+	-- What the add-on hands the client's error handler, read back by the cases that break something on purpose.
+	Stub.errors = {}
+	geterrorhandler = function()
+		return function(message)
+			table.insert(Stub.errors, message)
+		end
+	end
 
 	--[[
 		A clock the tests drive. It starts well past zero so the /who throttle, which
