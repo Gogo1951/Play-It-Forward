@@ -545,6 +545,9 @@ L["OPTIONS_GENEROSITY_VALUE"] = "Goldwert"
 -- Sharing the tally with nearby players.
 L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
 	"Spieler in deiner Nähe in Städten und Gasthäusern sehen deine Summen in deinem Tooltip. Ausschalten beendet das Teilen, du siehst ihre aber weiterhin, und deine eigenen Summen zählen so oder so weiter."
+-- The same for WoW Forever, where sharing reaches the party or raid.
+L["OPTIONS_SHARE_STATS_DESCRIPTION_GROUP"] =
+	"Spieler in deiner Gruppe oder deinem Schlachtzug sehen deine Summen in deinem Tooltip, während du in einer Stadt oder einem Gasthaus bist. Ausschalten beendet das Teilen, du siehst ihre aber weiterhin, und deine eigenen Summen zählen so oder so weiter."
 
 --------------------------------------------------------------------------------
 -- Options: Feedback & Support Panel

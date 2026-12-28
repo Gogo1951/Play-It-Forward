@@ -64,7 +64,7 @@ Play-It-Forward/
 │   ├── UI-Mailbox.lua                Mailbox open and close, Find Recipients, Distribute, roster pulls, returned gifts
 │   ├── UI-Mailbox-Tab.lua            The gift tab (a Menu-Kit side tab) on the mail window's edge: host, ready count, hover menu
 │   ├── Generosity.lua                Account-wide giving tally in global.stats
-│   ├── Generosity-Broadcast.lua      Shares the tally with nearby players over YELL add-on messages
+│   ├── Generosity-Broadcast.lua      Shares the tally over add-on messages: YELL, or party and raid on WoW Forever
 │   └── Generosity-Tooltip.lua        A peer's totals at the foot of their unit tooltip
 ├── Includes/
 │   ├── Images/
@@ -302,7 +302,7 @@ Play-It-Forward/
 ### Character Identity
 
 - `ns.PlayerName()` is the mailing address: `"First Last"` where `ns.UsesSurnames()` (WoW Forever, via `UnitNameUnmodified`), `UnitName` elsewhere.
-- `ns.QualifyPlayerName` is identity, not address: appends `-Realm` to a bare name. Roster rows, the current character, the `AddResults` dedupe, peer keys and own-echo detection all compare through it. The pool keeps the name exactly as the API gave it, because that is what `SendMail` takes.
+- `ns.QualifyPlayerName` is identity, not address: appends `-Realm` to a bare name. Roster rows, the current character, and the `AddResults` dedupe all compare through it. It also keys `global.characters` and guild `ignored`, so changing its form orphans saved data; the badge has its own key, `Generosity:PlayerKey`. The pool keeps the name exactly as the API gave it, because that is what `SendMail` takes.
 - AceDB keys characters `"Name - Realm"` on realm clients and `"First Last"` on Forever. `PruneOtherClientCharacters` (`Core.lua`, right after `AceDB:New`) drops saved characters shaped the other way: copied WTF folders (Style Guide → Other-Client Characters). It also prunes namespaces and non-string keys, and deletes a pruned character's same-named profile unless the current or a kept character uses it. Not a migration; permanent.
 
 ### Mailing
@@ -356,14 +356,14 @@ Play-It-Forward/
 ### Giving Tally and Sharing
 
 - `Generosity.lua`: `global.stats` (`gifts`, `items`, `itemLevels`, `value`). `ns.Generosity:RecordSend` is the only writer, via `Credit(job)` on normal and late delivery; skips alts. `Generosity:BlockLines` renders both the tooltip and the panel preview, with its own header (not `ns:BuildBrandedLine`, whose only caller is `ns:PrintMessage`).
-- `Generosity-Broadcast.lua`: `C_ChatInfo.SendAddonMessage` on `YELL` (Classic has no custom channels and drops add-on whispers to strangers), so the feature is proximity-scoped. Prefix `ns.ADDON_MESSAGE_PREFIX`, registered at load under `pcall`. Payload is versioned and pipe-delimited:
+- `Generosity-Broadcast.lua`: `C_ChatInfo.SendAddonMessage` on `YELL` (Classic has no custom channels and drops add-on whispers to strangers), so the feature is proximity-scoped. WoW Forever refuses `YELL` (result 4, `InvalidChatType`), so `Generosity:Channel` answers `RAID` or `PARTY` there (home group only) and nil when solo: nothing sent, no throttle started. Prefix `ns.ADDON_MESSAGE_PREFIX`, registered at load under `pcall`. Payload is versioned and pipe-delimited:
 
 ```text
 1|S|<gifts>|<items>|<itemLevels>|<value>    stats
 1|?                                         ping
 ```
 
-- Receiving: secret prefix, message or sender dropped first (`issecretvalue`); unknown version or prefix dropped; our own YELL echo ignored (sender key equals `ns.QualifyPlayerName(ns.PlayerName())`); a stats message needs exactly `STATS_FIELDS` parts of plain digits up to `PEER_TOTAL_MAX` (`ReadTotal`), else dropped. Peers cached by qualified name with a `GetTime()` stamp, good for `PEER_MAX_AGE`, swept on the next stats message (no timer).
+- Receiving: secret prefix, message or sender dropped first (`issecretvalue`); unknown version or prefix dropped; our own echo ignored (sender key equals `Generosity:OwnKey()`); a stats message needs exactly `STATS_FIELDS` parts of plain digits up to `PEER_TOTAL_MAX` (`ReadTotal`), else dropped. Peers cached by `Generosity:PlayerKey` (`"First Last"` where `ns.UsesSurnames()`, else the qualified name) with a `GetTime()` stamp, good for `PEER_MAX_AGE`, swept on the next stats message (no timer).
 - One `Send`, under `pcall`, result kept in `Generosity.lastSendResult` (a refused channel is a return value, not an error).
 - **Share off** (`profile.shareStats`) stops only your own broadcasts: `Ping` ignores it, but pings are answered through `Broadcast`, so Share off sends no answer. You still see others' totals.
 - **Town only**: every send and the tooltip block gated on `ns.AtRest()` (false without the API), checked before the throttles. Throttles: `BROADCAST_MIN_INTERVAL` (outgoing totals, ping answers), `HOVER_PING_INTERVAL` (`Generosity-Tooltip.lua`).
@@ -499,8 +499,8 @@ Play-It-Forward/
 - **Reordering `ALT_LEVELS_*_ORDER`**: defaults are positional, so every alt that never picked moves.
 - **Expecting Keep in Bags to split a stack**: mail takes a stack whole; a keep holds back whole stacks.
 - **Changing the custom mail subject**: gifts already sent under the old one are no longer recognized when returned.
-- **Believing a peer's totals as sent**: anyone in yelling range can send them. `ReadTotal` accepts plain digits up to `PEER_TOTAL_MAX` only.
-- **Answering our own YELL ping**: it echoes back and spends `BROADCAST_MIN_INTERVAL` on nobody.
+- **Believing a peer's totals as sent**: anyone in reach can send them. `ReadTotal` accepts plain digits up to `PEER_TOTAL_MAX` only.
+- **Answering our own ping**: it echoes back and spends `BROADCAST_MIN_INTERVAL` on nobody.
 - **Hooking a tooltip because `TooltipDataProcessor` exists**: Classic clients never run its post-calls, and `HookScript` on a missing script type throws (Forever dropped `OnTooltipSetUnit`).
 - **Coloring Generosity values**: the money row ignores the prefix; everything stays white.
 - **Stringifying an event argument on WoW Forever**: a secret value errors when compared, concatenated or used as a key. The kit's log goes through `ns.IsDiagnosticPlain`; add-on messages drop secrets first (`issecretvalue`).

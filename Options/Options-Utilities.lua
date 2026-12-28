@@ -89,6 +89,7 @@ ns.FEATURES = {
 		setting = "shareStats",
 		name = "OPTIONS_FEATURE_SHARE",
 		caption = "OPTIONS_ENABLE_SHARE",
-		desc = "OPTIONS_SHARE_STATS_DESCRIPTION",
+		-- WoW Forever refuses add-on messages by yell, so sharing reaches the party or raid there.
+		desc = ns.FLAVOR == "Camelot" and "OPTIONS_SHARE_STATS_DESCRIPTION_GROUP" or "OPTIONS_SHARE_STATS_DESCRIPTION",
 	},
 }

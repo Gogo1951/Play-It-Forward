@@ -1,5 +1,6 @@
 --[[
-	Sharing the Given Away tally with nearby players. The wire is addon messages over YELL: a
+	Sharing the Given Away tally with nearby players. The wire is addon messages, over YELL
+	except on WoW Forever: a
 	crafted CHAT_MSG_ADDON is fed through the real handler and the peers cache read back, and the
 	shareStats gate is checked from both sides -- off suppresses our own broadcast, on lets it out,
 	and a ping is answered either way subject to sharing. GetTime is the stub clock, so the throttles
@@ -297,4 +298,125 @@ test("malformed totals from a peer are ignored", function()
 		ns.fire("CHAT_MSG_ADDON", ns.ADDON_MESSAGE_PREFIX, payload, "YELL", "Robin-Grobbulus")
 		check(ns.Generosity:Peer("Robin-Grobbulus") == nil, "not cached: " .. payload)
 	end
+end)
+
+--------------------------------------------------------------------------------
+-- WoW Forever
+--------------------------------------------------------------------------------
+
+--[[
+	WoW Forever refuses YELL, names players "First Last" with no realm, and hands a sender over that
+	way. The player is "Tester Gogo" here. Harness clears nothing global, so the two name functions
+	are taken away again after each case.
+]]
+local function onForever(fn)
+	local flavor = Stub.flavor
+	Stub.flavor = "Camelot"
+	local ok, err = pcall(function()
+		local ns = Harness.LoadAddon(ADDON_ROOT, function()
+			Stub.surname = "Gogo"
+			RegionalUniqueNamesEnabled = function()
+				return true
+			end
+			UnitNameUnmodified = UnitName
+		end)
+		ns.db.profile.shareStats = true
+		fn(ns)
+	end)
+	Stub.flavor = flavor
+	RegionalUniqueNamesEnabled, UnitNameUnmodified = nil, nil
+	assert(ok, err)
+end
+
+-- Point GameTooltip at a unit and count the lines the block adds.
+local function hover(token, name, surname)
+	local lines = 0
+	local function add()
+		lines = lines + 1
+	end
+	rawset(GameTooltip, "AddLine", add)
+	rawset(GameTooltip, "AddDoubleLine", add)
+	rawset(GameTooltip, "GetUnit", function()
+		return name, token
+	end)
+	if token ~= "player" then
+		Stub.unitsByToken = { [token] = { name = name, realm = surname, isPlayer = true } }
+	end
+	GameTooltip.hooks["OnTooltipSetUnit"](GameTooltip)
+	return lines
+end
+
+test("on WoW Forever your own tooltip shows your badge", function()
+	onForever(function()
+		equal(hover("player", "Tester", "Gogo"), 6, "the block is there")
+		equal(#Stub.addonMessages, 0, "and you are not pinged for as a stranger")
+	end)
+end)
+
+test("on WoW Forever a First Last peer's badge shows on hover", function()
+	onForever(function(ns)
+		ns.fire("CHAT_MSG_ADDON", ns.ADDON_MESSAGE_PREFIX, "1|S|7|120|450|9988", "PARTY", "Robin Hood")
+		check(ns.Generosity:AllPeers()["Robin Hood"] ~= nil, "keyed First Last, no realm")
+		equal(hover("mouseover", "Robin", "Hood"), 6, "the block is there")
+		equal(hover("mouseover", "Robin", "Banks"), 0, "but not for another Robin")
+	end)
+end)
+
+test("on WoW Forever our own echo is ignored", function()
+	onForever(function(ns)
+		Stub.group = "party"
+		ns.fire("CHAT_MSG_ADDON", ns.ADDON_MESSAGE_PREFIX, "1|?", "PARTY", "Tester Gogo")
+		ns.fire("CHAT_MSG_ADDON", ns.ADDON_MESSAGE_PREFIX, "1|S|1|2|3|4", "PARTY", "Tester Gogo")
+		equal(#Stub.addonMessages, 0, "our own ping drew no broadcast")
+		equal(count(ns.Generosity:AllPeers()), 0, "and our own totals were not cached")
+	end)
+end)
+
+for group, channel in pairs({ party = "PARTY", raid = "RAID" }) do
+	test("on WoW Forever a " .. group .. " shares on " .. channel, function()
+		onForever(function(ns)
+			Stub.group = group
+			ns.Generosity:Broadcast()
+			ns.Generosity:Ping()
+			equal(#Stub.addonMessages, 2, "the totals and the ping went out")
+			equal(Stub.addonMessages[1].channel, channel, "totals on the group's channel")
+			equal(Stub.addonMessages[2].channel, channel, "and the ping too")
+			check(ns:BuildGenerosityReport():find("channel = " .. channel, 1, true), "the report names it")
+		end)
+	end)
+end
+
+test("on WoW Forever solo sends nothing and spends neither throttle", function()
+	onForever(function(ns)
+		ns.Generosity:Broadcast()
+		hover("mouseover", "Robin", "Hood")
+		equal(#Stub.addonMessages, 0, "nothing sent while solo")
+		check(ns:BuildGenerosityReport():find("channel = none (solo)", 1, true), "the report says so")
+
+		Stub.group = "party"
+		ns.Generosity:Broadcast()
+		hover("mouseover", "Robin", "Hood")
+		equal(#Stub.addonMessages, 2, "joining a party shares and pings at once")
+	end)
+end)
+
+test("on WoW Forever the town gate still holds in a group", function()
+	onForever(function(ns)
+		Stub.group = "raid"
+		Stub.resting = false
+		ns.Generosity:Broadcast()
+		ns.Generosity:Ping()
+		equal(#Stub.addonMessages, 0, "nothing outside town")
+	end)
+end)
+
+test("the sharing switch says party or raid on WoW Forever alone", function()
+	local function described(ns)
+		return ns.OptionsKit.FeatureSwitch("shareStats", 1).desc
+	end
+	onForever(function(ns)
+		equal(described(ns), ns.L["OPTIONS_SHARE_STATS_DESCRIPTION_GROUP"], "the group wording")
+	end)
+	local ns = load()
+	equal(described(ns), ns.L["OPTIONS_SHARE_STATS_DESCRIPTION"], "the nearby wording elsewhere")
 end)

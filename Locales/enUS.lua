@@ -532,6 +532,9 @@ L["OPTIONS_GENEROSITY_VALUE"] = "Gold Value"
 -- Sharing the tally with nearby players.
 L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
 	"Players near you in cities and inns can see your totals on your tooltip. Turning this off stops sharing, but you still see theirs, and your own totals keep counting either way."
+-- The same for WoW Forever, where sharing reaches the party or raid.
+L["OPTIONS_SHARE_STATS_DESCRIPTION_GROUP"] =
+	"Players in your party or raid can see your totals on your tooltip while you're in a city or inn. Turning this off stops sharing, but you still see theirs, and your own totals keep counting either way."
 
 --------------------------------------------------------------------------------
 -- Options: Feedback & Support Panel

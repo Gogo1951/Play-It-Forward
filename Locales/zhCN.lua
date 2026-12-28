@@ -536,6 +536,9 @@ L["OPTIONS_GENEROSITY_VALUE"] = "金币价值"
 -- Sharing the tally with nearby players.
 L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
 	"在城市和旅店中，你附近的玩家可以在你的鼠标提示中看到你的统计。关闭后将停止分享，但你仍能看到他们的统计，而你自己的统计无论如何都会继续累计。"
+-- The same for WoW Forever, where sharing reaches the party or raid.
+L["OPTIONS_SHARE_STATS_DESCRIPTION_GROUP"] =
+	"当你在城市或旅店中时，你的小队或团队中的玩家可以在你的鼠标提示中看到你的统计。关闭后将停止分享，但你仍能看到他们的统计，而你自己的统计无论如何都会继续累计。"
 
 --------------------------------------------------------------------------------
 -- Options: Feedback & Support Panel

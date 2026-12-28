@@ -831,9 +831,18 @@ function Stub.Install()
 	--[[
 		Addon messaging for the Given Away broadcast. RegisterAddonMessagePrefix answers true, as the
 		client does when the prefix table has room; SendAddonMessage records rather than sends, so a
-		case can read Stub.addonMessages to see what went over YELL and with which prefix.
+		case can read Stub.addonMessages to see what went out, on which channel
+		and with which prefix. Stub.group is "party", "raid" or nil for solo.
 	]]
 	Stub.addonMessages = {}
+	Stub.group = nil
+	Stub.surname = nil
+	IsInRaid = function()
+		return Stub.group == "raid"
+	end
+	IsInGroup = function()
+		return Stub.group ~= nil
+	end
 	C_ChatInfo = {
 		RegisterAddonMessagePrefix = function()
 			return true
@@ -855,7 +864,7 @@ function Stub.Install()
 	]]
 	UnitName = function(unit)
 		if unit == "player" then
-			return "Tester"
+			return "Tester", Stub.surname
 		end
 		local person = Stub.unitsByToken and Stub.unitsByToken[unit]
 		if person then

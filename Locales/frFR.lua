@@ -543,6 +543,9 @@ L["OPTIONS_GENEROSITY_VALUE"] = "Valeur en or"
 -- Sharing the tally with nearby players.
 L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
 	"Les joueurs proches de vous dans les villes et les auberges peuvent voir vos totaux dans votre infobulle. Le désactiver arrête le partage, mais vous voyez toujours les leurs, et vos propres totaux continuent de compter dans tous les cas."
+-- The same for WoW Forever, where sharing reaches the party or raid.
+L["OPTIONS_SHARE_STATS_DESCRIPTION_GROUP"] =
+	"Les joueurs de votre groupe ou raid peuvent voir vos totaux dans votre infobulle tant que vous êtes dans une ville ou une auberge. Le désactiver arrête le partage, mais vous voyez toujours les leurs, et vos propres totaux continuent de compter dans tous les cas."
 
 --------------------------------------------------------------------------------
 -- Options: Feedback & Support Panel

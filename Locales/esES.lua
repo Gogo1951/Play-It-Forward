@@ -540,6 +540,9 @@ L["OPTIONS_GENEROSITY_VALUE"] = "Valor en oro"
 -- Sharing the tally with nearby players.
 L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
 	"Los jugadores cerca de ti en ciudades y posadas pueden ver tus totales en tu descripción emergente. Al desactivarlo dejas de compartirlos, pero sigues viendo los suyos, y tus propios totales siguen sumando de todos modos."
+-- The same for WoW Forever, where sharing reaches the party or raid.
+L["OPTIONS_SHARE_STATS_DESCRIPTION_GROUP"] =
+	"Los jugadores de tu grupo o banda pueden ver tus totales en tu descripción emergente mientras estés en una ciudad o posada. Al desactivarlo dejas de compartirlos, pero sigues viendo los suyos, y tus propios totales siguen sumando de todos modos."
 
 --------------------------------------------------------------------------------
 -- Options: Feedback & Support Panel

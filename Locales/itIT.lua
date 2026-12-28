@@ -538,6 +538,9 @@ L["OPTIONS_GENEROSITY_VALUE"] = "Valore in oro"
 -- Sharing the tally with nearby players.
 L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
 	"I giocatori vicini a te in città e locande possono vedere i tuoi totali nel tuo tooltip. Disattivandolo smetti di condividerli, ma continui a vedere i loro, e i tuoi totali continuano a contare in ogni caso."
+-- The same for WoW Forever, where sharing reaches the party or raid.
+L["OPTIONS_SHARE_STATS_DESCRIPTION_GROUP"] =
+	"I giocatori nel tuo gruppo o nella tua incursione possono vedere i tuoi totali nel tuo tooltip mentre sei in una città o locanda. Disattivandolo smetti di condividerli, ma continui a vedere i loro, e i tuoi totali continuano a contare in ogni caso."
 
 --------------------------------------------------------------------------------
 -- Options: Feedback & Support Panel

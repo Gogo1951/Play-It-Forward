@@ -539,6 +539,9 @@ L["OPTIONS_GENEROSITY_VALUE"] = "Valor em ouro"
 -- Sharing the tally with nearby players.
 L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
 	"Jogadores perto de você em cidades e estalagens podem ver seus totais na sua dica. Desativar interrompe o compartilhamento, mas você continua vendo os deles, e seus próprios totais continuam contando de qualquer forma."
+-- The same for WoW Forever, where sharing reaches the party or raid.
+L["OPTIONS_SHARE_STATS_DESCRIPTION_GROUP"] =
+	"Jogadores do seu grupo ou raide podem ver seus totais na sua dica enquanto você está em uma cidade ou estalagem. Desativar interrompe o compartilhamento, mas você continua vendo os deles, e seus próprios totais continuam contando de qualquer forma."
 
 --------------------------------------------------------------------------------
 -- Options: Feedback & Support Panel

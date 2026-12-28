@@ -553,6 +553,9 @@ L["OPTIONS_GENEROSITY_VALUE"] = "골드 가치"
 -- Sharing the tally with nearby players.
 L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
 	"도시와 여관에서 근처 플레이어가 내 툴팁에서 합계를 볼 수 있습니다. 끄면 공유가 멈추지만 다른 사람의 합계는 계속 보이며, 내 합계는 어느 쪽이든 계속 집계됩니다."
+-- The same for WoW Forever, where sharing reaches the party or raid.
+L["OPTIONS_SHARE_STATS_DESCRIPTION_GROUP"] =
+	"내가 도시나 여관에 있는 동안 파티원이나 공격대원이 내 툴팁에서 합계를 볼 수 있습니다. 끄면 공유가 멈추지만 다른 사람의 합계는 계속 보이며, 내 합계는 어느 쪽이든 계속 집계됩니다."
 
 --------------------------------------------------------------------------------
 -- Options: Feedback & Support Panel

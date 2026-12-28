@@ -2007,9 +2007,9 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-	Answers "why don't I see anyone": are we sharing, did the prefix register, what are our own
-	totals, which tooltip hook drew the block, where the send throttles stand, what the last send
-	answered, and who nearby have we heard from and how long ago.
+	Answers "why don't I see anyone": are we sharing and on which channel, did the prefix register,
+	what are our own totals, which tooltip hook drew the block, where the send throttles stand, what
+	the last send answered, and who have we heard from and how long ago.
 ]]
 function ns:BuildGenerosityReport()
 	local lines = { GetClientHeader(), "" }
@@ -2021,6 +2021,8 @@ function ns:BuildGenerosityReport()
 		standing somewhere they are not resting; printed second, right under the setting itself.
 	]]
 	lines[#lines + 1] = "resting (in a city or inn, required to send) = " .. tostring(ns.AtRest())
+	-- WoW Forever refuses YELL, so there it is the party or raid, and solo sends nothing.
+	lines[#lines + 1] = "channel = " .. (ns.Generosity:Channel() or "none (solo)")
 	lines[#lines + 1] = string.format(
 		"prefix %q registered = %s",
 		ns.ADDON_MESSAGE_PREFIX,
@@ -2034,7 +2036,7 @@ function ns:BuildGenerosityReport()
 		The key a broadcast of ours is recognized by when it comes back, the same one the handler
 		builds. Your own name in the list below means the two did not match.
 	]]
-	lines[#lines + 1] = "my identity key = " .. tostring(ns.QualifyPlayerName(ns.PlayerName()))
+	lines[#lines + 1] = "my identity key = " .. tostring(ns.Generosity:OwnKey())
 	lines[#lines + 1] = ""
 
 	--[[
@@ -2079,9 +2081,9 @@ function ns:BuildGenerosityReport()
 	end
 	table.sort(names)
 	if #names == 0 then
-		lines[#lines + 1] = "no nearby players heard from yet"
+		lines[#lines + 1] = "no players heard from yet"
 	else
-		lines[#lines + 1] = string.format("%d nearby player(s) heard from:", #names)
+		lines[#lines + 1] = string.format("%d player(s) heard from:", #names)
 		for _, key in ipairs(names) do
 			local peer = peers[key]
 			local age = math.floor(now - (peer.t or now))
@@ -2493,7 +2495,7 @@ ns.DIAGNOSTIC_REPORTS_OWN = {
 		{
 			id = "generosity",
 			title = "Given Away Sharing",
-			description = "Whether you are sharing and resting, your own totals, and every nearby player you have heard from.",
+			description = "Whether you are sharing and resting, the channel in use, your own totals, and every player you have heard from.",
 			build = function()
 				return ns:BuildGenerosityReport()
 			end,

@@ -5,13 +5,14 @@ local GetColor = ns.GetColor
 
 --[[
 	Renders a player's Given Away totals at the bottom of their unit tooltip: your own live tally on
-	your own tooltip, and a nearby peer's cached totals on theirs. The block is added from a
+	your own tooltip, and a peer's cached totals on theirs. The block is added from a
 	TooltipDataProcessor unit post-call where GameTooltip runs on tooltip data (WoW Forever has no
 	OnTooltipSetUnit script to hook), and from OnTooltipSetUnit on the Classic clients.
 
 	PROXIMITY MODEL, WITH ACCEPTED LATENCY. A player you have never heard from shows nothing on the
-	first hover; that hover fires a throttled ping, nearby clients answer, and the block is present
-	on the next hover. Broadcasts reach only players near you, so a distant friend never appears.
+	first hover; that hover fires a throttled ping, the clients in reach answer, and the block is
+	present on the next hover. Broadcasts reach only players near you, so a distant friend never
+	appears; on WoW Forever they reach only your party or raid.
 
 	TOWN ONLY. The whole block is gated on ns.AtRest(), so nothing renders and nothing is sent
 	outside a city or an inn. Both halves of the loop live in the same place anyway: the people
@@ -28,18 +29,15 @@ function Generosity:LastHoverPing()
 	return lastPing
 end
 
--- Our own identity, to tell our own tooltip from a peer's. The same helper the peers cache keys on.
-local function OwnKey()
-	return ns.QualifyPlayerName(UnitName("player")) or "?"
-end
-
 local function HoverPing()
 	local now = GetTime()
 	if now - lastPing < HOVER_PING_INTERVAL then
 		return
 	end
-	lastPing = now
-	Generosity:Ping()
+	-- A ping with nowhere to go (solo on WoW Forever) leaves the interval unspent.
+	if Generosity:Ping() then
+		lastPing = now
+	end
 end
 
 --[[
@@ -107,15 +105,15 @@ local function OnTooltipSetUnit(tooltip)
 		return
 	end
 
-	local name, realm = UnitName(unit)
+	-- The second return is a realm, for somebody from another one, or the surname on WoW Forever.
+	local name, second = UnitName(unit)
 	if not name then
 		return
 	end
-	-- UnitName hands back a realm only for somebody from another one; ours is appended for us.
-	local key = (realm and realm ~= "") and (name .. "-" .. realm) or ns.QualifyPlayerName(name)
+	local key = Generosity:PlayerKey(name, second)
 
 	local gifts, items, itemLevels, value
-	if key == OwnKey() then
+	if key == Generosity:OwnKey() then
 		-- Our own tooltip shows the live tally, always present even at all zeros.
 		gifts, items, itemLevels, value = Generosity:Get()
 	else
@@ -126,7 +124,7 @@ local function OnTooltipSetUnit(tooltip)
 	end
 
 	if not gifts then
-		-- Never heard from this player: ping so a nearby client answers and the next hover has it.
+		-- Never heard from this player: ping so their client answers and the next hover has it.
 		HoverPing()
 		return
 	end

@@ -399,8 +399,8 @@ end
 --[[
 	Whether this client names characters "First Last", unique across the region: WoW Forever
 	does. There a character's address is both names and no realm, as /who and the mail frame write
-	it, and UnitName("player") answers the first name alone. Every other client answers false or
-	has no such function.
+	it, and UnitName answers them as two returns, "First" and "Last", for "player" too. Every other
+	client answers false or has no such function.
 ]]
 function ns.UsesSurnames()
 	return (RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled()) and true or false

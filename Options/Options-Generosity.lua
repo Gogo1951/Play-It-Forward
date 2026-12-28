@@ -154,9 +154,10 @@ function ns.BuildGenerosityOptions()
 
 		--[[
 			The intro, the toggle, then the totals as the tooltip shows them. It is proximity-scoped
-			sharing: nearby players running the add-on see these totals on your tooltip, and you see
-			theirs on the same terms. Off stops your own broadcasts but not your view of theirs, and the
-			totals below keep counting either way, which is why they are not gated on it.
+			sharing: nearby players running the add-on (your party or raid on WoW Forever) see these
+			totals on your tooltip, and you see theirs on the same terms. Off stops your own broadcasts but
+			not your view of theirs, and the totals below keep counting either way, which is why they
+			are not gated on it.
 		]]
 		toggleShareStats = Kit.FeatureSwitch("shareStats", 3),
 		spacerShare = Kit.Spacer(4),

@@ -1,7 +1,7 @@
 local _, ns = ...
 
 --[[
-	Shares this account's Given Away totals with nearby Play It Forward users and caches what theirs
+	Shares this account's Given Away totals with other Play It Forward users and caches what theirs
 	report, so Features/Generosity-Tooltip.lua can show a peer's totals on their unit tooltip.
 
 	THESE ARE ADDON MESSAGES, NEVER PLAYER-VISIBLE CHAT. Nothing here goes through SendChatMessage,
@@ -9,6 +9,8 @@ local _, ns = ...
 	marker to add. Blizzard removed custom addon channels in 1.13.3 and does not deliver addon
 	whispers to non-social strangers, so SAY/YELL is the only sanctioned reach to nearby strangers.
 	That is why the feature is proximity-scoped by design: a peer sees your totals only when near you.
+	WoW Forever refuses YELL (SendAddonMessage answers 4, InvalidChatType), so there the reach is
+	your party or raid instead, and nothing is sent while solo.
 
 	AND TOWN-SCOPED: every send is gated on ns.AtRest(), so this add-on puts nothing on the wire
 	outside a city or an inn. Resting is the cheap, reliable proxy for "somewhere nobody is fighting",
@@ -22,7 +24,6 @@ local SendAddonMessage = C_ChatInfo.SendAddonMessage
 
 local PREFIX = ns.ADDON_MESSAGE_PREFIX
 local PAYLOAD_VERSION = "1"
-local CHANNEL = "YELL"
 
 --[[
 	Two throttles, both seconds against GetTime(). BROADCAST_MIN_INTERVAL caps how often our own
@@ -56,9 +57,49 @@ if RegisterPrefix then
 end
 
 --[[
-	Peers we have heard from, keyed by ns.QualifyPlayerName: { gifts, items, itemLevels, value, t },
-	t from GetTime() and what PEER_MAX_AGE is measured against. CHAT_MSG_ADDON's sender carries a
-	realm from a connected realm and none from your own, which is exactly the gap that helper
+	One player's key for the badge, the same from a message's sender, a hovered unit or our own name.
+	second is UnitName's second return, where the caller has one: a realm, or the surname on WoW
+	Forever. There the key is "First Last" and never a realm, as a sender arrives. Everywhere else it
+	is ns.QualifyPlayerName's "Name-Realm".
+
+	Its own key rather than a change to ns.QualifyPlayerName, because that one also keys saved
+	characters and ignored guild members, which a new spelling would orphan.
+]]
+function Generosity:PlayerKey(name, second)
+	if not name or name == "" then
+		return nil
+	end
+	local hasSecond = second and second ~= ""
+	if ns.UsesSurnames() then
+		return hasSecond and (name .. " " .. second) or (name:gsub("-", " ", 1))
+	end
+	return hasSecond and (name .. "-" .. second) or ns.QualifyPlayerName(name)
+end
+
+-- Our own key, to tell our own messages and tooltip from a peer's.
+function Generosity:OwnKey()
+	local name = ns.PlayerName()
+	return self:PlayerKey(name)
+end
+
+--[[
+	Where our messages go: YELL, or on WoW Forever the raid or party we are in, nil when solo. The
+	home group alone, since a group made for an instance hears neither.
+]]
+function Generosity:Channel()
+	if not ns.UsesSurnames() then
+		return "YELL"
+	end
+	if IsInRaid(LE_PARTY_CATEGORY_HOME) then
+		return "RAID"
+	end
+	return IsInGroup(LE_PARTY_CATEGORY_HOME) and "PARTY" or nil
+end
+
+--[[
+	Peers we have heard from, keyed by PlayerKey: { gifts, items, itemLevels, value, t }, t from
+	GetTime() and what PEER_MAX_AGE is measured against. On realm clients CHAT_MSG_ADDON's sender
+	carries a realm from a connected realm and none from your own, which is exactly the gap that key
 	closes. The tooltip reads this; the diagnostics report prints the age.
 ]]
 local peers = {}
@@ -68,8 +109,8 @@ local peers = {}
 	as one we have never heard from, which is what puts the tooltip back on its ping-and-refresh path.
 	The key is normalized the same way the handler stores it. Reads only; the sweep is on the write.
 ]]
-function Generosity:Peer(nameRealm)
-	local key = ns.QualifyPlayerName(nameRealm)
+function Generosity:Peer(name)
+	local key = self:PlayerKey(name)
 	local peer = key and peers[key]
 	if not peer or GetTime() - (peer.t or 0) > PEER_MAX_AGE then
 		return nil
@@ -100,11 +141,11 @@ end
 ]]
 Generosity.lastSendResult = nil
 
-local function Send(payload)
+local function Send(payload, channel)
 	if not SendAddonMessage then
 		return
 	end
-	local ok, result = pcall(SendAddonMessage, PREFIX, payload, CHANNEL)
+	local ok, result = pcall(SendAddonMessage, PREFIX, payload, channel)
 	Generosity.lastSendResult = { ok = ok, result = tostring(result) }
 end
 
@@ -125,25 +166,33 @@ function Generosity:Broadcast()
 	if not ns.AtRest() then
 		return
 	end
+	-- Solo on WoW Forever reaches nobody, and is checked before the throttle for the same reason.
+	local channel = self:Channel()
+	if not channel then
+		return
+	end
 	local now = GetTime()
 	if now - lastBroadcast < BROADCAST_MIN_INTERVAL then
 		return
 	end
 	lastBroadcast = now
 	local gifts, items, itemLevels, value = self:Get()
-	Send(table.concat({ PAYLOAD_VERSION, "S", gifts, items, itemLevels, value }, "|"))
+	Send(table.concat({ PAYLOAD_VERSION, "S", gifts, items, itemLevels, value }, "|"), channel)
 end
 
 --[[
-	Ask nearby clients to broadcast. Independent of shareStats: a ping reveals presence, not totals,
-	and turning sharing off must still let you see theirs. The tooltip throttles how often it fires.
+	Ask the clients in reach to broadcast. Independent of shareStats: a ping reveals presence, not
+	totals, and turning sharing off must still let you see theirs. The tooltip throttles how often it fires,
+	so this answers true when a ping went out and false when there was nowhere to send one.
 ]]
 function Generosity:Ping()
 	-- Town only, for the same reason Broadcast is: a ping is wire traffic like any other.
-	if not ns.AtRest() then
-		return
+	local channel = ns.AtRest() and self:Channel()
+	if not channel then
+		return false
 	end
-	Send(PAYLOAD_VERSION .. "|?")
+	Send(PAYLOAD_VERSION .. "|?", channel)
+	return true
 end
 
 --[[
@@ -159,7 +208,7 @@ local function Split(message)
 end
 
 --[[
-	A peer's totals arrive from anyone in yelling range, so only plain non-negative integers up to
+	A peer's totals arrive from anyone in reach, so only plain non-negative integers up to
 	PEER_TOTAL_MAX are believed; "-1", "nan", "1e999" or "0x10" would otherwise reach the tooltip.
 ]]
 local PEER_TOTAL_MAX = 1e12
@@ -187,16 +236,15 @@ local function OnChatMsgAddon(prefix, message, _, sender)
 		return
 	end
 	--[[
-		A YELL comes back to its sender. Answering our own ping would spend the broadcast interval
+		Our own message comes back to us. Answering our own ping would spend the broadcast interval
 		on nobody, leaving a real ping later that minute unanswered.
 	]]
-	local senderKey = ns.QualifyPlayerName(sender)
-	if senderKey and senderKey == ns.QualifyPlayerName(ns.PlayerName()) then
+	local key = Generosity:PlayerKey(sender)
+	if key and key == Generosity:OwnKey() then
 		return
 	end
 	local kind = parts[2]
 	if kind == "S" then
-		local key = ns.QualifyPlayerName(sender)
 		local gifts, items, itemLevels, value =
 			ReadTotal(parts[3]), ReadTotal(parts[4]), ReadTotal(parts[5]), ReadTotal(parts[6])
 		if #parts ~= STATS_FIELDS or not (gifts and items and itemLevels and value) then
