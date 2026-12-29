@@ -54,4 +54,5 @@
 - **Alts get only upgrades:** rating gear against what each alt wears and sending only what beats it. Turned down: Keep as is.
 - **No Accept popup for your own alts:** adding alts to the Friends list so their mail skips the confirmation. Turned down: Keep as is.
 - **Badge of Generosity:** lifetime giving totals on player tooltips, shared with nearby players in town, with their own Options page and sharing switch. Taken out by the maintainer: the tooltips don't work on WoW Forever, and few players use the add-on anywhere else.
+- **Guild and location settings shown while Send to Strangers is off:** keeping those rows on the Recipients panel because they still order guildmates and alts. Turned down: Keep as is.
 - **A rank on the badge:** a rank earned by gifts given (25, 100, 500), as its own colored row on the Badge of Generosity tooltip. Turned down: Keep as is.
