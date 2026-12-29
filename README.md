@@ -6,7 +6,7 @@ Mail outgrown BoE gear, food, potions, scrolls, oils, and stones to your alts, g
 
 ### Distribution Window
 
-<img width="600" src="https://github.com/user-attachments/assets/4b66357f-fce7-40b0-b84b-99111a4e0dd5" />
+<img width="600" src="https://github.com/user-attachments/assets/e3cc9d30-f35a-4111-b88c-6d377a81da56" />
 
 * **Ready at the Mailbox** // Click the gift tab on any mailbox and everything you've outgrown is already listed, so two clicks send it all on its way.
 * **You Have the Final Say** // Pick someone else for any item, uncheck it to keep it, or mark it Never Give Away so it's never offered again.
