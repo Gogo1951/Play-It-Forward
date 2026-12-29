@@ -49,9 +49,6 @@ local FILES = {
 	"Features/UI-Assignment.lua",
 	"Features/UI-Mailbox.lua",
 	"Features/UI-Mailbox-Tab.lua",
-	"Features/Generosity.lua",
-	"Features/Generosity-Broadcast.lua",
-	"Features/Generosity-Tooltip.lua",
 	"Diagnostics/Diagnostics-Kit.lua",
 	"Diagnostics/Manifests.lua",
 	-- Panel builders the stubbed libraries can run whole; the rest stay out, see below.
@@ -138,8 +135,8 @@ local function injectModules(ns, events)
 		real format lives in Features/Announcements.lua rather than being pinned a second time
 		here. The name and separator are present because callers render them as one string.
 	]]
-	ns.BuildBrandedLine = function(_, message, nameKey)
-		return ((ns.L and ns.L[nameKey or "ADDON_TITLE"]) or "") .. " // " .. tostring(message)
+	ns.BuildBrandedLine = function(_, message)
+		return ((ns.L and ns.L["ADDON_SHORT_NAME"]) or "") .. " // " .. tostring(message)
 	end
 
 	--[[
@@ -184,8 +181,7 @@ function Harness.LoadAddon(root, setup)
 		loaded, so building them here rather than earlier is not a convenience. A file
 		reading ns.db at load time would be a bug and this ordering is what catches it.
 
-		Both scopes are seeded, the way AceDB seeds profile and global alike: the giving tally
-		lives in global.stats, so a case that never touched it would still expect it present.
+		Both scopes are seeded, the way AceDB seeds profile and global alike.
 
 		sv is the raw saved table AceDB hangs its own bookkeeping off, and profileKeys lives
 		there rather than on db: the own-alt check in Features/Recipients-Guild.lua reads it,

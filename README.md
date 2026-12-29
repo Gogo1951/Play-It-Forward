@@ -9,7 +9,7 @@ Mail outgrown BoE gear, food, potions, scrolls, oils, and stones to your alts, g
 <img width="600" src="https://github.com/user-attachments/assets/4b66357f-fce7-40b0-b84b-99111a4e0dd5" />
 
 * **Ready at the Mailbox** // Click the gift tab on any mailbox and everything you've outgrown is already listed, so two clicks send it all on its way.
-* **You Have the Final Say** // Pick someone else for any item, untick it to keep it, or mark it Never Give Away so it's never offered again.
+* **You Have the Final Say** // Pick someone else for any item, uncheck it to keep it, or mark it Never Give Away so it's never offered again.
 * **Safety First** // Only tradeable bind-on-equip gear up to the rarity you pick, plus outgrown consumables beyond the stack you keep in your bags. Never soulbound or quest items.
 
 ### Recipients
@@ -19,21 +19,14 @@ Mail outgrown BoE gear, food, potions, scrolls, oils, and stones to your alts, g
 * **Your Alts and Guild First** // Your own characters and guildmates get first pick, then strangers questing in zones made for their level.
 * **Right Gear, Right Class** // Every piece goes to a class and spec that will actually wear it. No more cloth for your warrior.
 * **Nothing Goes to Waste** // Gear nobody can use heads to your enchanter alt for disenchanting instead of rotting in your bags.
-* **Your Rules** // Pick which alts and guilds get first dibs, and switch on disenchanting whenever you're ready.
-
-### Badge of Generosity
-
-<img width="800" alt="README-Infographic-Badge-of-Generosity" src="https://github.com/user-attachments/assets/f6b4b6cf-1450-403a-b766-97d527e0b87a" />
-
-* **A Lifetime Tally** // The gifts, items, and gold value you've given away, counted across all your characters.
-* **Show It Off in Town** // Other givers see your totals on your tooltip in cities and inns, and you see theirs. This can be turned off.
+* **Your Rules** // Pick which alts and guilds get first dibs, keep it all in the family by skipping strangers, and switch on disenchanting whenever you're ready.
 
 ## Setup
 
 1. Install the add-on, ideally using [CurseForge](https://www.curseforge.com/wow/addons/play-it-forward) or [Wago](https://addons.wago.io/addons/play-it-forward).
 2. Type `/pif` to open the Options Interface. The defaults are ready to go, so a peek is all it needs.
 3. Visit a mailbox and click the gift tab on its right edge to open the window.
-4. Press **Find Recipients**, untick anything you'd rather keep, then press **Distribute**.
+4. Press **Find Recipients**, uncheck anything you'd rather keep, then press **Distribute**.
 5. _"It's dangerous to go alone! Take this."_
 
 ## Tips & Tricks
@@ -46,7 +39,7 @@ A parcel titled **Play It Forward!** with a friendly note, so a gift from a stra
 >
 > No strings attached. Use it if you can, or sell it. Don't want it? Hit Return and it'll find a new home.
 
-Rather say it your way? Write your own on the **Mail Message Text** panel.
+Rather say it your way? Write your own on the **Mail Message Text** panel, greet them by name, and give guildmates a letter of their own.
 
 ## Testing & Localization Status
 

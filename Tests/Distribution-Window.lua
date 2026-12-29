@@ -180,13 +180,10 @@ end)
 -- Reset Window Position
 --------------------------------------------------------------------------------
 
-test("Reset Window Position forgets where and how big the window was", function()
+test("Reset Window Position forgets where the window was", function()
 	local ns = readyToDistribute(1)
 	ns.db.profile.windowPos = { point = "CENTER", relativePoint = "CENTER", x = 300, y = 40 }
-	ns.db.profile.windowSize = { width = 960, height = 640 }
 
 	ns.UI:ResetWindowPosition()
 	equal(ns.db.profile.windowPos.point, nil, "opens beside the mailbox tab again")
-	equal(ns.db.profile.windowSize.width, nil, "at its first width")
-	equal(ns.db.profile.windowSize.height, nil, "and height")
 end)

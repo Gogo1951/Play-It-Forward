@@ -26,19 +26,35 @@ Distributor.CUSTOM_BODY_MAX = BODY_MAX - #FOOTER
 Distributor.MAIL_FIELDS = {
 	mailSubject = { stock = "MAIL_SUBJECT", max = SUBJECT_MAX },
 	mailBody = { stock = "MAIL_BODY", max = Distributor.CUSTOM_BODY_MAX },
+	guildSubject = { stock = "MAIL_SUBJECT", max = SUBJECT_MAX },
+	guildBody = { stock = "MAIL_BODY", max = Distributor.CUSTOM_BODY_MAX },
 }
+
+-- The two letters and the profile keys each is written under. The panel's editors name theirs by these.
+Distributor.LETTERS = {
+	EVERYONE = { subject = "mailSubject", body = "mailBody" },
+	GUILD = { subject = "guildSubject", body = "guildBody" },
+}
+
+-- The Letter to Guildmates choices, in the order its dropdown lists them.
+Distributor.GUILD_LETTER_ORDER = { "SAME", "OWN", "NONE" }
+
+-- The gift the Mail Message Text panel's preview is written for: Twin-bladed Axe, in the client's own words.
+Distributor.SAMPLE_NAME = "Spek"
+Distributor.SAMPLE_ITEM = 15268
 
 --[[
 	Pipes stripped rather than refused: an edit box hands a typed | back escaped as ||, and either
 	form in a mail is a broken escape code. Line endings to \n, and outer whitespace trimmed, so
-	a box holding nothing but a stray newline reads as empty and sends the stock copy.
+	a box holding nothing but a stray newline reads as empty and sends the stock copy. Every trim
+	here names its bytes: %s can match the last byte of a Chinese letter on some computers.
 ]]
 function Distributor:CleanText(text)
 	if type(text) ~= "string" then
 		return ""
 	end
 	text = text:gsub("\r\n?", "\n"):gsub("|", "")
-	return (text:match("^%s*(.-)%s*$"))
+	return (text:match("^[ \t\r\n]*(.-)[ \t\r\n]*$"))
 end
 
 --[[
@@ -58,7 +74,7 @@ local function Shorten(text, max)
 			text = text:sub(1, lead - 1)
 		end
 	end
-	return (text:gsub("%s+$", "")) .. ELLIPSIS
+	return (text:gsub("[ \t\r\n]+$", "")) .. ELLIPSIS
 end
 
 -- The saved custom text under this profile key, or nil when the stock copy stands.
@@ -87,18 +103,85 @@ function Distributor:SaveCustomText(key, text)
 	ns.db.profile[key] = text
 end
 
-function Distributor:BuildSubject()
-	local custom = self:CustomText("mailSubject")
+-- A link's item name alone: a mail is plain text, and Retail puts a quality icon inside the brackets.
+local function PlainItemName(link)
+	local name = link:match("|h%[(.-)%]|h") or link
+	name = name:gsub("|A.-|a", ""):gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|.", "")
+	return (name:match("^[ \t\r\n]*(.-)[ \t\r\n]*$"))
+end
+
+--[[
+	{name} and {item} replaced with who the gift goes to and what it is. gift is { name, item }, item
+	being a link or a plain name; without one, or for any other word in braces, the text stands as
+	typed. A lookup table, never format or a replacement string, either of which reads a typed %.
+]]
+function Distributor:FillTokens(text, gift)
+	if not gift then
+		return text
+	end
+	return (
+		text:gsub("{(%a+)}", {
+			name = gift.name and Ambiguate(gift.name, "short"),
+			item = gift.item and PlainItemName(gift.item),
+		})
+	)
+end
+
+-- Which of LETTERS this gift goes out with, or nil for a guildmate's while Letter to Guildmates is None.
+local function LetterFor(gift)
+	local choice = gift and gift.guild and ns.db and ns.db.profile.guildLetter
+	if choice == "NONE" then
+		return nil
+	end
+	return choice == "OWN" and Distributor.LETTERS.GUILD or Distributor.LETTERS.EVERYONE
+end
+
+-- Filled first and cut after, here and in BuildBody, so a long name can't push a mail past what the client accepts.
+local function SubjectFor(letter, gift)
+	local custom = Distributor:CustomText(letter.subject)
 	if custom then
-		return Shorten(custom, SUBJECT_MAX)
+		return Shorten(Distributor:FillTokens(custom, gift), SUBJECT_MAX)
 	end
 	return L["MAIL_SUBJECT"]
 end
 
-function Distributor:BuildBody()
-	local custom = self:CustomText("mailBody")
+--[[
+	gift is { name, item, guild }, guild being true for a guildmate who isn't one of the player's own
+	characters. Both answer nil for a gift that goes out with no letter.
+]]
+function Distributor:BuildSubject(gift)
+	local letter = LetterFor(gift)
+	return letter and SubjectFor(letter, gift)
+end
+
+function Distributor:BuildBody(gift)
+	local letter = LetterFor(gift)
+	if not letter then
+		return nil
+	end
+	local custom = self:CustomText(letter.body)
 	if custom then
-		return Shorten(custom, self.CUSTOM_BODY_MAX) .. FOOTER
+		return Shorten(self:FillTokens(custom, gift), self.CUSTOM_BODY_MAX) .. FOOTER
 	end
 	return L["MAIL_BODY"]
+end
+
+--[[
+	Whether a mail's subject is one of our gifts: either letter's subject built again for that sender
+	and item, or the stock one, for a gift sent before the player wrote their own. A returned gift's
+	sender is who it was mailed to, and nothing says whether they are a guildmate, so both letters
+	are tried. A gift sent with no letter carries only the item's name, as any mail might, so its
+	return goes unnamed.
+]]
+function Distributor:IsGiftSubject(subject, sender, link)
+	if subject == L["MAIL_SUBJECT"] then
+		return true
+	end
+	local gift = { name = sender, item = link }
+	for _, letter in pairs(self.LETTERS) do
+		if subject == SubjectFor(letter, gift) then
+			return true
+		end
+	end
+	return false
 end

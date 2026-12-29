@@ -7,7 +7,7 @@ local Kit = ns.OptionsKit
 -- General Panel
 --------------------------------------------------------------------------------
 
--- The Features switches write the same keys What to Give Away and Badge of Generosity do, so either moves both.
+-- The Features switches write the same keys What to Give Away does, so either moves both.
 function ns.BuildGeneralOptions()
 	local args = {
 		descIntro = Kit.Desc(L["OPTIONS_DESCRIPTION"], 1),

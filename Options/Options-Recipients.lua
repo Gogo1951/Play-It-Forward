@@ -12,23 +12,27 @@ local Kit = ns.OptionsKit
 	how strangers found by /who are weighed; and the classes and specs gear goes to. My Alts and My
 	Guilds nest beneath this panel and pick the people themselves.
 
-	Every switch here reorders the candidate sort (Features/Match-Ranking.lua) or, for the
-	warlock rule, drops strangers from it, so each setter re-reads the bags: a cached ranking would
-	otherwise keep the old order until the next scan.
+	Every switch here reorders the candidate sort (Features/Match-Ranking.lua) or, for Send to
+	Strangers and the warlock rule, drops strangers from it, so each setter re-reads the bags: a
+	cached ranking would otherwise keep the old order until the next scan.
 ]]
+
+-- While Send to Strangers is off, the rows that only weigh strangers are hidden and keep their values.
+local StrangersOff = ns.OptionsProfileOff("sendToStrangers")
 
 --------------------------------------------------------------------------------
 -- Ordering Switches
 --------------------------------------------------------------------------------
 
 -- A name passed in replaces L[label], for a label filled from constants so it never drifts from them.
-local function Toggle(key, label, order, name)
+local function Toggle(key, label, order, hidden, name)
 	return {
 		type = "toggle",
 		name = name or L[label],
 		desc = L[label .. "_DESCRIPTION"],
 		width = "full",
 		order = order,
+		hidden = hidden,
 		get = Kit.Get("profile", key),
 		set = Kit.Set("profile", key, ns.RefreshMailWindow),
 	}
@@ -155,18 +159,23 @@ function ns.BuildRecipientsOptions()
 	-- The why behind each switch is its tooltip.
 	Kit.Section(args, "priority", 10, L["OPTIONS_PRIORITY_HEADER"], L["OPTIONS_PRIORITY_DESCRIPTION"])
 	args.prioritizeAlts = Toggle("prioritizeAlts", "OPTIONS_PRIORITIZE_ALTS", 15)
-	args.spacerPriority3 = Kit.Spacer(16)
-	args.prioritizeGuilds = Toggle("prioritizeGuilds", "OPTIONS_PRIORITIZE_GUILDS", 17)
+	args.spacerPriority3 = Kit.Spacer(16, StrangersOff)
+	args.prioritizeGuilds = Toggle("prioritizeGuilds", "OPTIONS_PRIORITIZE_GUILDS", 17, StrangersOff)
 
 	Kit.Section(args, "strangers", 20, L["OPTIONS_STRANGERS_HEADER"], L["OPTIONS_STRANGERS_DESCRIPTION"])
-	args.prioritizeLevelingZones = Toggle("prioritizeLevelingZones", "OPTIONS_PRIORITIZE_LEVELING_ZONES", 25)
-	args.spacerStrangers3 = Kit.Spacer(26)
-	args.prioritizeOutsideInstances = Toggle("prioritizeOutsideInstances", "OPTIONS_PRIORITIZE_OUTSIDE_INSTANCES", 27)
-	args.spacerStrangers4 = Kit.Spacer(28)
+	args.sendToStrangers = Toggle("sendToStrangers", "OPTIONS_SEND_TO_STRANGERS", 23)
+	args.spacerStrangers2 = Kit.Spacer(24, StrangersOff)
+	args.prioritizeLevelingZones =
+		Toggle("prioritizeLevelingZones", "OPTIONS_PRIORITIZE_LEVELING_ZONES", 25, StrangersOff)
+	args.spacerStrangers3 = Kit.Spacer(26, StrangersOff)
+	args.prioritizeOutsideInstances =
+		Toggle("prioritizeOutsideInstances", "OPTIONS_PRIORITIZE_OUTSIDE_INSTANCES", 27, StrangersOff)
+	args.spacerStrangers4 = Kit.Spacer(28, StrangersOff)
 	args.ignoreSummonerWarlocks = Toggle(
 		"ignoreSummonerWarlocks",
 		"OPTIONS_IGNORE_SUMMONER_WARLOCKS",
 		29,
+		StrangersOff,
 		L["OPTIONS_IGNORE_SUMMONER_WARLOCKS"]:format(ns.Data.SUMMONER_MIN_LEVEL, ns.Data.SUMMONER_MAX_LEVEL)
 	)
 

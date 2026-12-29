@@ -7,7 +7,7 @@
 ### One mail reset
 
 - **Departs from:** SAVED VARIABLES → Reset, a Reset per player-editable text input.
-- **Instead:** the Mail Message Text panel's one Reset resets the subject and the body together, asking first.
+- **Instead:** the Mail Message Text panel's one Reset resets the subject and the body of both letters, everyone's and guildmates', together, asking first.
 - **Why:** maintainer decision: the subject and body are one message, so they are restored as one.
 
 ### Spec reset
@@ -46,12 +46,6 @@
 - **Instead:** the Distribution Window's status line stays gray in every state, done and can't-send included.
 - **Why:** The maintainer's choice.
 
-### Badge preview while sharing is off
-
-- **Departs from:** OPTIONS PANEL → Example Lines, an Example leaves while its control is off.
-- **Instead:** the Badge of Generosity page keeps its tooltip preview shown while sharing is off.
-- **Why:** the totals keep counting while sharing is off, so the preview still shows something true.
-
 ## Rejected Ideas
 
 - **Gift History:** a lasting record of what was sent, as a page in Options or last visit's Sent list coming back. Turned down: Keep as is.
@@ -59,3 +53,5 @@
 - **One letter per alt:** bundling every gift to the same alt or enchanter into one letter. Turned down: Keep as is.
 - **Alts get only upgrades:** rating gear against what each alt wears and sending only what beats it. Turned down: Keep as is.
 - **No Accept popup for your own alts:** adding alts to the Friends list so their mail skips the confirmation. Turned down: Keep as is.
+- **Badge of Generosity:** lifetime giving totals on player tooltips, shared with nearby players in town, with their own Options page and sharing switch. Taken out by the maintainer: the tooltips don't work on WoW Forever, and few players use the add-on anywhere else.
+- **A rank on the badge:** a rank earned by gifts given (25, 100, 500), as its own colored row on the Badge of Generosity tooltip. Turned down: Keep as is.

@@ -10,6 +10,7 @@ local MatchList = ns.MatchList
 	The automatic pairings are released on close and come back only on Find Recipients.
 ]]
 local items = {} -- current scan, decorated with .verdict/.state/.score/.bandLo/.bandHi/.recipient/.send/.pinned
+local heldBack = {} -- Scanner.REJECT code -> how many bag slots that rule kept off items
 local assignedTo = {} -- recipient name -> the item they're currently holding
 --[[
 	A re-scan rebuilds items from the bags, so decisions are remembered against the slot they were
@@ -103,7 +104,7 @@ local function RescanBags()
 		end
 	end
 
-	items = ns.Scanner:Scan()
+	items, heldBack = ns.Scanner:Scan()
 	wipe(assignedTo)
 
 	--[[
@@ -363,6 +364,11 @@ end
 ]]
 function MatchList:Items()
 	return items
+end
+
+-- What the last scan's rules kept off the list, as Scanner:Scan counts it.
+function MatchList:HeldBack()
+	return heldBack
 end
 
 function MatchList:AssignedTo()

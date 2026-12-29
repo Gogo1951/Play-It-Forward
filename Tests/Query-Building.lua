@@ -275,6 +275,20 @@ test("bands still take turns", function()
 	check(queries[2]:find("45%-47"), "second press on the other: " .. queries[2])
 end)
 
+test("with Send to Strangers off only the guilds added by name are searched for", function()
+	local ns = load()
+	local band = { { lo = 16, hi = 19, classes = { "WARRIOR", "PALADIN" } } }
+	ns.db.profile.sendToStrangers = false
+	equal(ns.Who:Plan(band), 0, "no guild added by name, nothing to ask")
+
+	ns.Guild:Add("Night Owls")
+	equal(ns.Who:Plan(band), 1, "one guild, one query")
+	check(planned(ns)[1]:find('g-"Night Owls"', 1, true), "for the guild: " .. planned(ns)[1])
+
+	ns.db.profile.sendToStrangers = true
+	check(ns.Who:Plan(band) > 1, "on, the whole ladder is back")
+end)
+
 --------------------------------------------------------------------------------
 -- End to end
 --------------------------------------------------------------------------------

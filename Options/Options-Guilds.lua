@@ -67,8 +67,13 @@ local function GuildStatus(key, guild)
 		end
 		return L["OPTIONS_GUILD_ADDED"]
 	end
-	local text =
-		L["OPTIONS_GUILD_STATUS"]:format(ns.Guild:ActiveCount(guild), SavedWhen(guild.scanned), guild.scannedBy or "?")
+	local text = ns.CountText(
+		ns.Guild:ActiveCount(guild),
+		L["OPTIONS_GUILD_STATUS_ONE"],
+		L["OPTIONS_GUILD_STATUS"],
+		SavedWhen(guild.scanned),
+		guild.scannedBy or "?"
+	)
 	if key == ns.Guild:CurrentKey() then
 		return text .. " " .. L["OPTIONS_GUILD_CURRENT"]
 	end

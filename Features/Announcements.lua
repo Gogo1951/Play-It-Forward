@@ -12,9 +12,9 @@ local GetColor = ns.GetColor
 	role, and a whole chat line of gold reads as shouting. Urgency is the copy's job -- a message
 	that needs the player to do something says what to do in its first clause.
 ]]
-function ns:BuildBrandedLine(message, nameKey)
+function ns:BuildBrandedLine(message)
 	return GetColor("INFO")
-		.. L[nameKey or "ADDON_TITLE"]
+		.. L["ADDON_SHORT_NAME"]
 		.. "|r "
 		.. GetColor("SEPARATOR")
 		.. "//"

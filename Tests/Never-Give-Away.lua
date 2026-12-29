@@ -62,6 +62,34 @@ test("gear on the list is held back too", function()
 	equal(reason, ns.Scanner.REJECT.NEVER_GIVE, "held back as never given")
 end)
 
+test("the window's last line counts what is never given, and changes with the pick", function()
+	local ns = load()
+	local def = potion(ns, 5)
+	Harness.Stub.SetBackpack({ def })
+	ns.visitMailbox()
+	equal(ns.UI:HeldBackLine(), nil, "nothing held back, no line")
+
+	ns.Bags:NeverGive(def.id, def.link)
+	equal(ns.UI:HeldBackLine(), "Held back 1 by Never Give Away.", "counted at once")
+	equal(ns.UI.frame.heldBackText.shownText, ns.UI:HeldBackLine(), "and the window shows it")
+
+	ns.Bags:GiveAgain(def.id)
+	equal(ns.UI:HeldBackLine(), nil, "and gone once it is offered again")
+end)
+
+test("an item that could not be given anyway is not counted as held back", function()
+	local ns = load()
+	local Stub = Harness.Stub
+	local bound = Stub.Item({ name = "Bound Robe", equipLoc = "INVTYPE_ROBE", reqLevel = 20, isBound = true })
+	local def = potion(ns, 5)
+	Stub.SetBackpack({ bound, def })
+	ns.db.profile.neverGive = { [bound.id] = true, [def.id] = true }
+	ns.db.profile.consumableKinds.POTION = false
+
+	local _, held = ns.Scanner:Scan()
+	equal(held.NEVER_GIVE, 0, "neither the soulbound robe nor a kind that is off")
+end)
+
 test("putting it on the list says so, and where to bring it back", function()
 	local ns = load()
 	local Stub = Harness.Stub

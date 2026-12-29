@@ -1,7 +1,7 @@
 local _, ns = ...
 
 --[[
-	The AceDB-3.0 defaults: settings under profile, the account-wide giving tally under global.
+	The AceDB-3.0 defaults: settings under profile, saved characters and guilds under global.
 	AceDB copies these into the saved table on first access, so no call site needs an "or default"
 	fallback, and table defaults are per profile: safe to write into and wipe.
 ]]
@@ -11,13 +11,6 @@ local UNCOMMON = (Enum and Enum.ItemQuality and Enum.ItemQuality.Uncommon) or 2
 ns.DATABASE_DEFAULTS = {
 	profile = {
 		showWelcome = true,
-
-		--[[
-			Share this account's totals with nearby Play It Forward users, who see them on your unit
-			tooltip. Turning it off stops your broadcasts but not your view of theirs; see
-			Features/Generosity-Broadcast.lua.
-		]]
-		shareStats = true,
 
 		-- A cap, not a target: at the default a blue or epic drop cannot be mailed by accident.
 		maxRarity = UNCOMMON,
@@ -73,6 +66,13 @@ ns.DATABASE_DEFAULTS = {
 		prioritizeOutsideInstances = true,
 
 		--[[
+			Offer gear to strangers at all. Off, only the player's own characters and guildmates are
+			ranked (Matcher:SendsToStrangers), and Find Recipients searches only for the guilds added
+			by name on My Guilds. A stranger already picked by hand stays.
+		]]
+		sendToStrangers = true,
+
+		--[[
 			Skip strangers who are warlocks in ns.Data.SUMMONER_MIN_LEVEL to SUMMONER_MAX_LEVEL, the
 			band summoning alts park in. Off by default: /who cannot tell a parked alt from a real
 			one, and most warlocks there are leveling. The guild roster's own summoner rule is
@@ -96,23 +96,23 @@ ns.DATABASE_DEFAULTS = {
 		mailBody = "",
 
 		--[[
+			What a guildmate's gift goes out with: "SAME" for the letter above, "OWN" for guildSubject
+			and guildBody, empty again meaning the stock text, or "NONE" for no letter, as to an alt.
+		]]
+		guildLetter = "SAME",
+		guildSubject = "",
+		guildBody = "",
+
+		--[[
 			Everything else is a constant, not a setting: Data/Data.lua, the flavor folders and
 			Features/Recipients-Who.lua.
 		]]
 
-		-- Empty until the player moves or resizes the window. Read via its point field.
+		-- Empty until the player moves the window. Read via its point field.
 		windowPos = {},
-		-- Empty until the player resizes the window from its corner grip. Read via its width field.
-		windowSize = {},
 	},
 
-	--[[
-		global.stats is account-wide and INTENTIONALLY survives Reset Profile, unlike everything
-		under profile above: a lifetime giving tally has to span every character on the account and
-		outlive a profile wipe. AceDB seeds global exactly as it does profile, so Features/Core.lua
-		needs no init code for it. All four counters are integers, value in copper. Written only by
-		Features/Generosity.lua.
-	]]
+	-- Account-wide, and it survives Reset Profile, unlike everything under profile above.
 	global = {
 		--[[
 			Every character that has logged in with the add-on, keyed by qualified name: { name,
@@ -130,11 +130,5 @@ ns.DATABASE_DEFAULTS = {
 			Add and Remove controls.
 		]]
 		guilds = {},
-		stats = {
-			gifts = 0, -- one per successful mailing
-			items = 0, -- total quantity sent; a stack of 20 waters counts as 20
-			itemLevels = 0, -- sum of item level, equippable gear only (consumables contribute 0)
-			value = 0, -- sum of vendor sell price times quantity, in copper
-		},
 	},
 }

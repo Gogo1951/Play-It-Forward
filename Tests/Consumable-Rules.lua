@@ -168,3 +168,40 @@ test("a real healing potion off the scanner reaches warriors and rogues", functi
 	equal(#scanned, 1, "the potion scanned")
 	equal(sorted(ns.Matcher:Verdict(scanned[1]).contenders), "ROGUE WARRIOR", "and the rule reached it")
 end)
+
+--------------------------------------------------------------------------------
+-- What the level rule holds back
+--------------------------------------------------------------------------------
+
+test("the window counts what the level rule holds back, and only what it alone holds back", function()
+	local ns = load()
+	local function potion(index, fields)
+		fields = fields or {}
+		local row = ns.Data.POTIONS[index]
+		return Stub.Item({
+			id = row[1],
+			name = "Potion " .. index,
+			quality = 1,
+			classID = 0,
+			bindType = 0,
+			isBound = fields.isBound,
+		})
+	end
+	-- A level under every potion's own, so the default gap holds them all back.
+	Stub.playerLevel = 1
+	local plain, never = potion(1), potion(2)
+	Stub.SetBackpack({ plain, plain, never, potion(3, { isBound = true }) })
+	ns.db.profile.neverGive = { [never.id] = true }
+
+	local items, held = ns.Scanner:Scan()
+	equal(#items, 0, "nothing offered")
+	equal(held.LEVEL_GAP, 2, "two slots by the level rule, the soulbound one left out")
+	equal(held.NEVER_GIVE, 1, "one by Never Give Away")
+
+	ns.visitMailbox()
+	equal(ns.UI:HeldBackLine(), "Held back 2 by Level Rule, 1 by Never Give Away.", "in that order")
+
+	ns.db.profile.consumableKinds.POTION = false
+	local _, off = ns.Scanner:Scan()
+	equal(off.LEVEL_GAP, 0, "a kind that is off is not held back by the rule")
+end)

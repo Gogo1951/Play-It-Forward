@@ -10,9 +10,6 @@ local PICKER_NAME = "PlayItForwardRecipientPicker"
 -- Must match the name Features/UI-Window.lua puts in UISpecialFrames.
 local MAIN_WINDOW_NAME = "PlayItForwardMailFrame"
 
--- An entry's tooltip color, unpacked once: GetColorRGB mid-argument-list would keep only its first value.
-local BODY_R, BODY_G, BODY_B = ns.GetColorRGB("BODY")
-
 -- The kinds a click acts on. The rest (headings, lines, explanations) never take one.
 local CLICKABLE = { choice = true, action = true, value = true }
 
@@ -105,9 +102,9 @@ local function PickedTest(anchor, options)
 end
 
 --[[
-	options = { { text = "...", tooltip = "..."|nil, kind = kit kind|nil, right = "..."|nil,
-	rightColor = palette key|nil, leftColor = palette key|nil, selected = bool|nil,
-	disabled/separator/header/info = bool, ...anything onSelect reads }, ... }
+	options = { { text = "...", kind = kit kind|nil, right = "..."|nil, rightColor = palette key|nil,
+	leftColor = palette key|nil, selected = bool|nil, disabled/separator/header/info = bool,
+	...anything onSelect reads }, ... }
 	A line between groups gets the spacer above it the guide puts there.
 ]]
 function Picker:Entries(anchor, options, onSelect)
@@ -144,12 +141,6 @@ function Picker:Entries(anchor, options, onSelect)
 					onSelect(option)
 					Picker:Close()
 				end
-			end
-		end
-		if option.tooltip then
-			local text = option.tooltip
-			entry.tooltip = function(tooltip)
-				tooltip:AddLine(text, BODY_R, BODY_G, BODY_B, true)
 			end
 		end
 		entries[#entries + 1] = entry

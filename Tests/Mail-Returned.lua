@@ -47,6 +47,26 @@ test("a returned gift says so once at the mailbox", function()
 	equal(#Stub.printed, 1, "not again on the next update")
 end)
 
+test("a returned gift is known by a subject naming its recipient and item", function()
+	local ns = Harness.LoadAddon(ADDON_ROOT)
+	ns.db.profile.mailSubject = "{name}: {item}"
+	Stub.inbox = {
+		{
+			sender = "Grimsby-Ashkandi",
+			subject = "Grimsby: Grimsby's Helm",
+			hasItem = 1,
+			wasReturned = true,
+			link = HELM,
+		},
+		{ sender = "Robin", subject = "Keefe: Plain Ring", hasItem = 1, wasReturned = true, link = RING },
+	}
+	ns.visitMailbox()
+	Stub.printed = {}
+	ns.fire("MAIL_INBOX_UPDATE")
+	equal(#returnedLines(ns), 1, "one line for the returned gift")
+	equal(#Stub.printed, 1, "and nothing about the other mail")
+end)
+
 test("away from a mailbox nothing is said", function()
 	local ns = Harness.LoadAddon(ADDON_ROOT)
 	Stub.inbox = {

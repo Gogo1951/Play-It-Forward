@@ -3,7 +3,8 @@
 
 	Every candidate in range is offered and every one can be picked -- somebody already
 	holding another row, somebody the server refused earlier, somebody on cooldown. The
-	notes on a name's right ("Has One", "Refused", "Recent") are information, never gates.
+	notes on a name's right ("Getting One", "Mail Bounced", "Already Got One") are information,
+	never gates.
 	Picking a name that holds another row takes it from that row, which returns to
 	auto-assignment; the change is visible on screen the moment it happens, and nothing
 	announces it in chat.
@@ -122,11 +123,6 @@ test("somebody who already has one is offered with a note, not a gate", function
 	check(option and option.right == ns.L["PICKER_TAG_HAS_ONE"], "with the note on its right saying why to think twice")
 	equal(option and option.rightColor, "MUTED", "in gray")
 	check(option and not option.text:find(ns.L["PICKER_TAG_HAS_ONE"], 1, true), "and not in the name")
-	equal(
-		option and option.tooltip,
-		ns.L["PICKER_NOTE_HAS_ONE_DESCRIPTION"],
-		"and hovering it says what the note means"
-	)
 end)
 
 test("somebody free is offered and can be picked", function()
@@ -135,7 +131,7 @@ test("somebody free is offered and can be picked", function()
 
 	--[[
 		Priest1 is a candidate for both robes and, with two mages taking the first two,
-		is the one left over. Nothing is disabled, so "free" is read off the has-one
+		is the one left over. Nothing is disabled, so "free" is read off the Getting One
 		note: the entry without it is the person no row holds.
 	]]
 	local free
@@ -144,9 +140,6 @@ test("somebody free is offered and can be picked", function()
 		local held = option and option.right == ns.L["PICKER_TAG_HAS_ONE"]
 		if option and not held and person ~= (second.recipient and second.recipient.name) then
 			free = option
-		end
-		if option and not held then
-			equal(option.tooltip, nil, "a name with no note has no tooltip")
 		end
 	end
 	check(free ~= nil, "somebody unassigned is offered")
@@ -192,7 +185,6 @@ test("a recipient the server refused can still be picked by hand", function()
 	check(option ~= nil, "still shown")
 	check(option and not option.disabled, "and selectable")
 	equal(option and option.right, ns.L["PICKER_TAG_REFUSED"], "with the refusal noted on its right")
-	equal(option and option.tooltip, ns.L["PICKER_NOTE_REFUSED_DESCRIPTION"], "and explained on hover")
 
 	ns.UI:SetRecipient(second, target)
 	equal(second.recipient, target, "the pick lands")
@@ -210,7 +202,7 @@ test("the notes beside a name stay short enough to fit", function()
 	ns.Fairness:MarkUnreachable(ns.UI:Items()[2].recipient.name)
 
 	for _, key in ipairs({ "PICKER_TAG_HAS_ONE", "PICKER_TAG_REFUSED", "PICKER_TAG_RECENT" }) do
-		check(#ns.L[key] <= 12, ("%s is %d chars: %q"):format(key, #ns.L[key], ns.L[key]))
+		check(#ns.L[key] <= 15, ("%s is %d chars: %q"):format(key, #ns.L[key], ns.L[key]))
 	end
 
 	--[[
@@ -330,8 +322,10 @@ test("the reasoning comes first, then names, then one line over what to do inste
 		end
 	end
 	equal(table.concat(shape, " "), "info header name --- disenchant keep rescan never", "one line, above the actions")
-	local countWords = ns.L["TOOLTIP_RECIPIENT_CANDIDATES"]:match("^%%d(.-)%%d")
-	check(ns.UI:PickerOptions(first)[1].text:find(countWords, 1, true) ~= nil, "it opens on the candidate count")
+	check(
+		ns.UI:PickerOptions(first)[1].text:find("^%d+ candidates?, levels ") ~= nil,
+		"it opens on the candidate count"
+	)
 	check(keep and keep.text:find(ns.L["PICKER_KEEP_OPTION"], 1, true) ~= nil, "Keep Item says so")
 
 	ns.UI:PickerSelect(first, keep)

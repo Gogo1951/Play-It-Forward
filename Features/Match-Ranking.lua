@@ -39,6 +39,12 @@ function Matcher:SourceRank(person)
 	return 3
 end
 
+-- The Recipients panel's Send to Strangers switch: off, nobody whose Source is 3 is ranked or searched for.
+function Matcher:SendsToStrangers()
+	local profile = ns.db and ns.db.profile
+	return not profile or profile.sendToStrangers ~= false
+end
+
 --[[
 	A stranger warlock in the band summoning alts park in, while the Recipients panel's Ignore
 	Warlocks switch is on. Strangers only: an alt is yours, and the guild roster has its own rule.
@@ -148,6 +154,7 @@ function Matcher:RankCandidates(item, pools)
 		admitted[class] = true
 	end
 
+	local strangers = self:SendsToStrangers()
 	for _, class in ipairs(classes) do
 		local fit, tier = verdict.fits[class] or 0, self:Priority(item, class)
 		--[[
@@ -172,7 +179,7 @@ function Matcher:RankCandidates(item, pools)
 		local bucket = topBucket[class] and 1 or 2
 		for _, person in ipairs(pools[class] or {}) do
 			local inRange, personFit, personBucket = false, fit, bucket
-			if SkippedSummoner(person) then
+			if SkippedSummoner(person) or (not strangers and self:Source(person) == 3) then
 				inRange = false
 			elseif person.alt then
 				local altFit

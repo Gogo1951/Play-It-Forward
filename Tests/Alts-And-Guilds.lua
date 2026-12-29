@@ -298,6 +298,65 @@ test("an alt's switches write to its saved entry", function()
 	check(alt.spec1.get() and alt.spec2.get() and alt.spec3.get(), "with no spec recorded, every spec starts ticked")
 end)
 
+-- The pane's rows drawn right now, in order.
+local function drawn(pane)
+	local out = {}
+	for key, arg in pairs(pane) do
+		local hidden = arg.hidden
+		if type(hidden) == "function" then
+			hidden = hidden()
+		end
+		-- The Send to Alts line hides itself while the switch is on.
+		if not hidden and key ~= "altsOff" then
+			out[#out + 1] = { key = key, order = arg.order, type = arg.type, name = arg.name }
+		end
+	end
+	table.sort(out, function(a, b)
+		return a.order < b.order
+	end)
+	return out
+end
+
+local function drawnKeys(pane)
+	local keys = {}
+	for index, row in ipairs(drawn(pane)) do
+		keys[index] = row.key
+	end
+	return table.concat(keys, " ")
+end
+
+test("an unticked character shows only its name, its switch and Delete", function()
+	local ns = load()
+	ns.db.global.characters["Hammertime-Test"] =
+		{ name = "Hammertime", realm = "Test", class = "PALADIN", level = 12, spec = "Holy", levelsBelow = 3 }
+	local entry = ns.db.global.characters["Hammertime-Test"]
+	local pane = altPane(ns, "Hammertime-Test")
+	local before = drawnKeys(pane)
+	check(before:find("levelsBelow", 1, true) and before:find("spec3", 1, true), "everything while ticked: " .. before)
+
+	pane.include.set(nil, false)
+	equal(drawnKeys(pane), "title spacerTitle include spacerDelete delete", "unticked")
+	equal(entry.levelsBelow, 3, "its gear levels are kept")
+
+	pane.include.set(nil, true)
+	equal(drawnKeys(pane), before, "ticked again, all of it is back")
+	equal(pane.levelsBelow.args.cell2.get(), 3, "with the same values")
+end)
+
+test("each of an alt's headings has a blank line under it", function()
+	local ns = load()
+	ns.db.global.characters["Brickhouse-Test"] = { name = "Brickhouse", realm = "Test", class = "WARRIOR", level = 12 }
+	local rows, headings = drawn(altPane(ns, "Brickhouse-Test")), 0
+	for index, row in ipairs(rows) do
+		if row.type == "header" then
+			headings = headings + 1
+			local under = rows[index + 1]
+			check(under and under.type == "description" and under.name == " ", row.key .. " has a spacer under it")
+		end
+	end
+	equal(headings, 2, "Gear Levels and the specs")
+end)
+
 test("delete forgets the alt; removing a saved guild hides it until it is added again", function()
 	local ns = load()
 	ns.db.global.characters["Brickhouse-Test"] = { name = "Brickhouse", realm = "Test", class = "WARRIOR", level = 12 }
@@ -420,6 +479,16 @@ test("a guild added by name is listed with no roster, and removing it forgets it
 
 	pane.title.args.remove.func()
 	equal(ns.db.global.guilds[OWLS_KEY], nil, "never saved by one of yours, so it is gone for good")
+end)
+
+test("a Korean, Chinese or Russian guild name is saved and searched byte for byte", function()
+	for _, name in ipairs({ "달빛 기사단", "你好你", "Орден Рассвета" }) do
+		local ns = load()
+		equal(ns.Guild:Add("  " .. name .. " "), 1, "added: " .. name)
+		equal(ns.Guild:SearchNames()[1], name, "searched for as typed")
+		check(ns.Guild:Find(name) ~= nil, "found again")
+		equal(ns.Guild:Add(name), 0, "and never listed twice")
+	end
 end)
 
 test("a guild added by name on another faction says mail can't reach it", function()

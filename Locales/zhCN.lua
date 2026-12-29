@@ -20,10 +20,10 @@ L["CHAT_OPTIONS_IN_COMBAT"] = "出于安全考虑，战斗中无法打开设置�
 --------------------------------------------------------------------------------
 
 --[[
-	Captions on the window's Gear and Consumables ticks, the twins of the What to Give Away page's
-	Enable Gear Gifts and Enable Consumable Gifts. Shorter than the panel's labels because the bar is
-	narrow; the tooltips, the kind ticks and the dropdown values are the panel's own strings, so a
-	setting is never explained two ways.
+	Captions on the window's Gear and Consumables checkboxes, the twins of the What to Give Away
+	page's Enable Gear Gifts and Enable Consumable Gifts. Shorter than the panel's labels because the
+	bar is narrow; the tooltips, the kind checkboxes and the dropdown values are the panel's own
+	strings, so a setting is never explained two ways.
 ]]
 L["WINDOW_GEAR_LABEL"] = "装备"
 L["WINDOW_CONSUMABLES_LABEL"] = "消耗品"
@@ -61,7 +61,7 @@ L["WHO_BLOCKED"] =
 L["REOPEN_MENU_OPEN"] = "打开分发窗口"
 L["REOPEN_MENU_CLOSE"] = "关闭分发窗口"
 L["REOPEN_MENU_OPTIONS"] = "%s 选项"
--- The row that puts the window back beside the mail frame at its first size.
+-- The row that puts the window back beside the mail frame.
 L["REOPEN_MENU_RESET_POSITION"] = "重置窗口位置"
 
 -- In the list while it is empty.
@@ -69,13 +69,29 @@ L["WINDOW_EMPTY"] = "没有可赠送的物品了。"
 L["WINDOW_EMPTY_HINT"] = "更改上方的设置以列出更多。"
 
 --[[
-	The line above the two buttons: always the next step. One line 624 points wide, cut short
-	rather than wrapped, so keep translations about this long.
+	The last line of the list: what the player's own rules kept off it, such as "Held back 3 by
+	Level Rule, 1 by Keep in Bags." %s is the reasons below, comma-separated.
 ]]
+L["HELD_BACK"] = "%s而未列出。"
+-- TRANSLATORS: %d is a count of items, %s the rule's name as the options page writes it.
+L["HELD_BACK_REASON"] = "%d 件因%s"
+
+--[[
+	The line left of the two buttons: always the next step. It wraps to a second line, about 330
+	points wide, so keep translations about this long.
+
+	A key ending in _ONE is the same string for a count of exactly 1, here and below. A language that
+	words both alike repeats the text.
+]]
+L["STATUS_START_ONE"] = "点击寻找收件人，为 %d 件物品寻找玩家。"
 L["STATUS_START"] = "点击寻找收件人，为 %d 件物品寻找玩家。"
+L["STATUS_MORE_ONE"] = "还计划进行 %d 次搜索。点击寻找收件人继续寻找。"
 L["STATUS_MORE"] = "还计划进行 %d 次搜索。点击寻找收件人继续寻找。"
-L["STATUS_DONE"] = "搜索完毕。仍有 %d 件物品在范围内无人可收。请稍后再试。"
+L["STATUS_DONE_ONE"] = "搜索完毕。等级范围内没有人可收 %d 件物品。请稍后再试。"
+L["STATUS_DONE"] = "搜索完毕。等级范围内没有人可收 %d 件物品。请稍后再试。"
+L["STATUS_READY_ONE"] = "点击分发以寄出 %d 件物品。"
 L["STATUS_READY"] = "点击分发以寄出 %d 件物品。"
+L["STATUS_AWAY_ONE"] = "打开邮箱以寄出 %d 件物品。"
 L["STATUS_AWAY"] = "打开邮箱以寄出 %d 件物品。"
 L["STATUS_SENDING"] = "正在寄出第 %d 件，共 %d 件。请在每个弹窗中点击接受。"
 -- Only Kept gear is left and Disenchant is off: the one switch that sends it anywhere.
@@ -109,16 +125,9 @@ L["PICKER_NONE_KEPT"] =
 	The note on a name's right in the recipient list, gray, no brackets. KEPT SHORT: it shares
 	the row with a cross-realm name and a level. Notes are information, never gates.
 ]]
-L["PICKER_TAG_HAS_ONE"] = "已有"
-L["PICKER_TAG_REFUSED"] = "已拒绝"
-L["PICKER_TAG_RECENT"] = "最近"
--- What each note means, on hovering the name it sits beside.
-L["PICKER_NOTE_HAS_ONE_DESCRIPTION"] =
-	"已在另一行中。以你的选择为准，不是你亲自设置的那一行会另找他人。"
-L["PICKER_NOTE_REFUSED_DESCRIPTION"] =
-	"本次登录期间寄给对方的邮件曾被退回。你仍可以再试一次。"
-L["PICKER_NOTE_RECENT_DESCRIPTION"] =
-	"本次登录期间已经收到过你的礼物。对方升级后会再次优先。"
+L["PICKER_TAG_HAS_ONE"] = "将收到一件"
+L["PICKER_TAG_REFUSED"] = "邮件被退回"
+L["PICKER_TAG_RECENT"] = "已收到过"
 --[[
 	Near the foot of the list, under its line: a /who aimed at the classes the verdict says
 	this item is for, their own bands first and the fallbacks a press behind them.
@@ -128,12 +137,11 @@ L["PICKER_FIND_FOR_ITEM"] = "重新寻找更合适的收件人"
 L["PICKER_SECTION_ALTS"] = "你的小号"
 L["PICKER_SECTION_GUILD"] = "你的公会"
 L["PICKER_SECTION_STRANGERS"] = "陌生人"
--- TRANSLATORS: %s is the enchanter's name, class-colored.
-L["PICKER_DISENCHANT_DESCRIPTION"] = "将此物品寄给 %s 分解。"
-L["PICKER_DISENCHANT_NONE_DESCRIPTION"] =
-	"勾选窗口顶部的分解，并选择你的一个角色来接收要分解的物品。"
+-- On the right of the list's Disenchant entry, where the enchanter's name goes, while none is picked.
+L["PICKER_DISENCHANT_NONE"] = "未选择角色"
 
 -- The recipient list's opening lines, above the names. Each is a full sentence with a period.
+L["TOOLTIP_RECIPIENT_CANDIDATES_ONE"] = "%d 名候选人，等级 %d-%d。"
 L["TOOLTIP_RECIPIENT_CANDIDATES"] = "%d 名候选人，等级 %d-%d。"
 -- TRANSLATORS: %s is one to three class names, comma-separated, each from the game itself.
 L["TOOLTIP_RECIPIENT_BEST_FIT"] = "最适合%s。"
@@ -147,11 +155,11 @@ L["TOOLTIP_RECIPIENT_KEPT"] = "没有职业需要它，所以它会留在你的�
 -- Opens the list on a Kept row going to your enchanter; a row sent there by hand keeps its count instead. %s is that character's name.
 L["TOOLTIP_RECIPIENT_DISENCHANT"] = "没有人能使用它，所以会寄给 %s 分解。"
 
--- The row's tick box. Every row starts ticked; unticking keeps the item, and stays unticked.
+-- The row's checkbox. Every row starts checked; unchecking keeps the item, and stays unchecked.
 L["TOOLTIP_CHECK_TITLE"] = "赠送"
 L["TOOLTIP_CHECK_SEND"] = "点击分发时寄出。取消勾选即可保留。"
 L["TOOLTIP_CHECK_WAITING"] = "搜索一找到人就会匹配。取消勾选即可保留。"
--- On the dimmed tick of a row Distribute can never mail as it stands.
+-- On the dimmed checkbox of a row Distribute can never mail as it stands.
 L["TOOLTIP_CHECK_PICK"] = "从列表中选择一个人来寄出此物品。"
 L["TOOLTIP_CHECK_UNREADABLE"] = "在能读取其属性之前，此物品无法寄出。"
 
@@ -168,15 +176,17 @@ L["TOOLTIP_CHECK_UNREADABLE"] = "在能读取其属性之前，此物品无法�
 	THE ACTION NAMES A BUTTON, SPELLED OUT. Nothing ties these mentions to the BUTTON_* keys above,
 	so renaming a button here leaves the messages telling the player to press something that is no
 	longer on screen. Change BUTTON_FIND_RECIPIENTS or BUTTON_DISTRIBUTE and read this block through,
-	along with WHO_WAIT, WHO_BLOCKED, STATUS_START, STATUS_MORE, STATUS_READY, PICKER_NONE_IN_RANGE
-	and TOOLTIP_CHECK_SEND above and OPTIONS_GUILD_ADD_DESCRIPTION and OPTIONS_GUILD_ADDED below,
-	which name those buttons too. PICKER_NONE_KEPT names PICKER_FIND_FOR_ITEM the same way.
+	along with WHO_WAIT, WHO_BLOCKED, STATUS_START, STATUS_MORE and STATUS_READY with their _ONE
+	forms, PICKER_NONE_IN_RANGE and TOOLTIP_CHECK_SEND above and
+	OPTIONS_SEND_TO_STRANGERS_DESCRIPTION, OPTIONS_GUILD_ADD_DESCRIPTION and OPTIONS_GUILD_ADDED
+	below, which name those buttons too. PICKER_NONE_KEPT names PICKER_FIND_FOR_ITEM the same way.
 ]]
 L["MAIL_STILL_SENDING"] = "仍在发送。请稍等片刻。"
 L["MAIL_NOTHING_TO_DISTRIBUTE"] = "没有可分发的物品。"
+L["MAIL_DISTRIBUTING_ONE"] = "在每个确认窗口中点击接受，以寄出 %d 件物品。"
 L["MAIL_DISTRIBUTING"] = "在每个确认窗口中点击接受，以寄出 %d 件物品。"
 L["MAIL_ITEM_MOVED"] = "请点击寻找收件人重新扫描。%s 在你的背包中被移动了。"
--- Named rather than dropped quietly: a silent skip looks like the row was never ticked.
+-- Named rather than dropped quietly: a silent skip looks like the row was never checked.
 L["MAIL_ALREADY_HAS_ONE"] = "请为 %s 另选他人。%s 已经会收到一件。"
 L["MAIL_NOT_AT_MAILBOX"] = "回到邮箱并点击分发以寄出剩余物品。"
 L["MAIL_MAILBOX_CLOSED"] = "打开邮箱并点击分发以寄出剩余物品。邮箱在中途关闭了。"
@@ -242,10 +252,8 @@ L["OPTIONS_FEATURES_HEADER"] = "功能"
 -- The root panel's Features switches name each feature; each feature's own page switches it with Enable.
 L["OPTIONS_FEATURE_GEAR"] = "装备赠送"
 L["OPTIONS_FEATURE_CONSUMABLES"] = "消耗品赠送"
-L["OPTIONS_FEATURE_SHARE"] = "徽章分享"
 L["OPTIONS_ENABLE_GEAR"] = "启用装备赠送"
 L["OPTIONS_ENABLE_CONSUMABLES"] = "启用消耗品赠送"
-L["OPTIONS_ENABLE_SHARE"] = "启用徽章分享"
 
 L["OPTIONS_COMMANDS_HEADER"] = "/命令"
 L["OPTIONS_COMMAND"] = "/pif"
@@ -306,7 +314,7 @@ L["OPTIONS_KEEP_IN_BAGS_DESCRIPTION"] =
 --[[
 	Kept gear mailed to one of your own characters instead of staying in your bags: one toggle with
 	the enchanter beside it, no header, and the explanation in the tooltip. Gear only, consumables do
-	not disenchant, so the label says Gear. The window's Disenchant tick shares the description. The
+	not disenchant, so the label says Gear. The window's Disenchant checkbox shares the description. The
 	dropdown lists every character on this realm or a connected one, on this faction, that has
 	logged in with the add-on.
 ]]
@@ -349,6 +357,9 @@ L["OPTIONS_PRIORITIZE_GUILDS_DESCRIPTION"] =
 L["OPTIONS_STRANGERS_HEADER"] = "搜索陌生人时"
 L["OPTIONS_STRANGERS_DESCRIPTION"] =
 	"如何比较通过 /who 找到的玩家。在同样合适的人选中，装备会优先给最有可能正在练级、并且会用上它的人。"
+L["OPTIONS_SEND_TO_STRANGERS"] = "寄给陌生人"
+L["OPTIONS_SEND_TO_STRANGERS_DESCRIPTION"] =
+	"当物品不适合任何小号或公会成员时，用 /who 寻找正在练级的玩家。取消勾选后，只会把物品提供给你的角色和公会成员，寻找收件人也只会查找你按名称添加的公会。"
 L["OPTIONS_PRIORITIZE_LEVELING_ZONES"] = "优先等级适宜区域中的陌生人"
 L["OPTIONS_PRIORITIZE_LEVELING_ZONES_DESCRIPTION"] =
 	"优先把装备提供给在适合其等级的区域中做任务的玩家，排在城市中的玩家之前。这些做任务的玩家最有可能感激你的好意。"
@@ -418,7 +429,7 @@ L["OPTIONS_ALTS_INTRO"] =
 	"你自己的角色，每个角色使用 Play It Forward 登录后就会加入。在左侧选择一个角色，设置它是否接收邮件，以及为哪些专精寄送装备。"
 L["OPTIONS_SEND_TO_ALTS"] = "寄给小号"
 L["OPTIONS_SEND_TO_ALTS_DESCRIPTION"] =
-	"优先寄给你自己的角色，排在你的公会和陌生人之前，但只寄其职业最适合的物品。角色需要在此服务器或其互通服务器上、以同一阵营使用 Play It Forward 登录过才会计入。寄给小号的邮件不计入你的慷慨徽章统计。"
+	"优先寄给你自己的角色，排在你的公会和陌生人之前，但只寄其职业最适合的物品。角色需要在此服务器或其互通服务器上、以同一阵营使用 Play It Forward 登录过才会计入。"
 -- In each character's pane while Send to Alts is off.
 L["OPTIONS_ALTS_OFF"] = "开启寄给小号，即可选择哪些角色收到邮件。"
 L["OPTIONS_ALTS_EMPTY"] = "还没有角色。你的每个角色使用 Play It Forward 登录后就会出现在这里。"
@@ -485,6 +496,7 @@ L["OPTIONS_GUILD_MEMBER_INCLUDE"] = "包括"
 L["OPTIONS_GUILD_MEMBER_INCLUDE_DESCRIPTION"] =
 	"向此公会成员寄送装备。如果是公会银行或专业小号，取消勾选即可，他们将永远不会收到任何物品。"
 -- TRANSLATORS: %d is a count of guild members, the first %s when the roster was saved ("today", "3 days ago"), the second a character's name.
+L["OPTIONS_GUILD_STATUS_ONE"] = "%d 名活跃成员，%s由 %s 保存。"
 L["OPTIONS_GUILD_STATUS"] = "%d 名活跃成员，%s由 %s 保存。"
 L["OPTIONS_GUILD_SAVED_TODAY"] = "今天"
 L["OPTIONS_GUILD_SAVED_YESTERDAY"] = "昨天"
@@ -504,38 +516,21 @@ L["OPTIONS_MAIL_SUBJECT"] = "主题"
 L["OPTIONS_MAIL_BODY"] = "正文"
 L["OPTIONS_MAIL_YOURS"] = "你的留言"
 L["OPTIONS_MAIL_PREVIEW"] = "对方收到的内容"
+-- TRANSLATORS: the first %s is {name}, the second {item}, typed the same in every language, so keep their order. Two short lines at most.
+L["OPTIONS_MAIL_TOKENS"] = "%s 会变成对方的名字，%s 会变成礼物的名称。"
 L["OPTIONS_MAIL_COUNT_SUBJECT"] = "主题 %d/%d"
 L["OPTIONS_MAIL_COUNT_BODY"] = "正文 %d/%d"
+L["OPTIONS_GUILD_LETTER"] = "给公会成员的信"
+L["OPTIONS_GUILD_LETTER_DESCRIPTION"] =
+	"公会成员随礼物收到的信。选择无则只寄出物品，和寄给你自己的角色一样。"
+-- The three choices. The description above names the last one.
+L["OPTIONS_GUILD_LETTER_SAME"] = "与所有人相同"
+L["OPTIONS_GUILD_LETTER_OWN"] = "单独一封"
+L["OPTIONS_GUILD_LETTER_NONE"] = "无"
 L["OPTIONS_MAIL_RESET_DESCRIPTION"] = "恢复为默认的主题和正文。"
 -- The Reset row's caption and its confirm.
 L["OPTIONS_MAIL_RESET_CAPTION"] = "邮件留言"
 L["OPTIONS_MAIL_RESET_CONFIRM"] = "恢复为默认的主题和正文？"
-
---------------------------------------------------------------------------------
--- Options: Badge of Generosity Panel
---------------------------------------------------------------------------------
-
---[[
-	ONE KEY FOR THE PAGE AND THE BADGE: the page's name in the options list and the heading over the
-	totals on player tooltips. The tooltip draws the Short Name on the heading's right, so it never
-	carries the name itself.
-]]
-L["BADGE_OF_GENEROSITY"] = "慷慨徽章"
-L["OPTIONS_GENEROSITY_DESCRIPTION"] =
-	"你账号中所有角色的赠送统计。在城市和旅店中，它们会显示在你的玩家鼠标提示上，其他 Play It Forward 用户将鼠标悬停在你身上时就能看到，你也能看到他们的。在地下城、团队副本和野外则会隐藏。"
-
---[[
-	Account-wide giving tally, read-only here. Item Levels counts equippable gear only. The unit
-	tooltip reuses the four labels, so the two surfaces never disagree.
-]]
-L["OPTIONS_GENEROSITY_GIFTS"] = "礼物"
-L["OPTIONS_GENEROSITY_ITEMS"] = "物品"
-L["OPTIONS_GENEROSITY_ITEM_LEVELS"] = "物品等级"
-L["OPTIONS_GENEROSITY_VALUE"] = "金币价值"
-
--- Sharing the tally with nearby players.
-L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
-	"在城市和旅店中，你附近的玩家可以在你的鼠标提示中看到你的统计。关闭后将停止分享，但你仍能看到他们的统计，而你自己的统计无论如何都会继续累计。"
 
 --------------------------------------------------------------------------------
 -- Options: Feedback & Support Panel

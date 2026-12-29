@@ -4,8 +4,8 @@
 	Matching goes Alts > Guild > Strangers, but only among the classes an item suits best: an alt
 	never takes what fits a stranger better. Under the default level rule an alt holds any gear it
 	has yet to grow into, so a level 12 warrior takes level 50 strength plate. An alt can take
-	several items in one run, is never on the gift cooldown, and mail to it adds nothing to the
-	Generosity totals. The picker groups names under Your Alts, Your Guild and Strangers.
+	several items in one run and is never on the gift cooldown. The picker groups names under Your
+	Alts, Your Guild and Strangers.
 ]]
 
 local Harness = require("Harness")
@@ -368,6 +368,21 @@ test("a letter to your own alt carries no subject or note of ours", function()
 	check(stranger and stranger.body:find("Have fun out there", 1, true), "and the player's note")
 end)
 
+test("your own character in your guild gets no letter, the guild's included", function()
+	local ns = load()
+	ns.db.profile.guildLetter = "OWN"
+	ns.db.profile.guildSubject = "Guild gift"
+	ns.db.profile.guildBody = "Hello guild"
+	seedAlt(ns, WARRIOR_ALT)
+	local items = atMailbox(ns, { strengthPlate() })
+	equal(items[1].recipient and items[1].recipient.name, "Brickhouse", "matched to the alt")
+	items[1].recipient.guild = true
+	Stub.sent = {}
+	ns.UI:Distribute()
+	equal(Stub.sent[1] and Stub.sent[1].subject, "Bulwark Breastplate", "under the item's own name")
+	equal(Stub.sent[1] and Stub.sent[1].body, "", "with no note")
+end)
+
 --[[
 	A consumable is judged by the alt's own Gear Levels too, at its use level: a level 1 alt holds
 	the level 5 Scroll of Stamina a stranger of 6 would otherwise take, and a Highest of Their
@@ -393,6 +408,13 @@ test("a consumable goes to your alt who will grow into it, ahead of a stranger",
 	ns.db.global.characters["Fresh-Test"].levelsAbove = 2
 	who = scrollRun(ns)
 	equal(who and who.name, "Stranger", "past Their Level +2, the stranger takes it")
+end)
+
+-- The Cyrillic capital Er is bytes 208 160, and 160 is a space to %s on some computers.
+test("a realm loses its spaces and hyphens and nothing else", function()
+	local ns = load()
+	equal(ns.NormalizeRealm("Azjol-Nerub"), "AzjolNerub", "a hyphen goes")
+	equal(ns.NormalizeRealm("Ревущий Рок"), "РевущийРок", "a space goes, the letters stay whole")
 end)
 
 --------------------------------------------------------------------------------
@@ -500,7 +522,7 @@ test("an alt comes before a guildmate and a stranger of the same fit", function(
 end)
 
 --------------------------------------------------------------------------------
--- The picker and the tally
+-- The picker
 --------------------------------------------------------------------------------
 
 test("the picker groups names under Your Alts, Your Guild and Strangers", function()
@@ -535,16 +557,6 @@ test("an empty section is left out of the picker", function()
 		end
 	end
 	equal(headers, 1, "only Your Alts")
-end)
-
-test("mail to your own alt adds nothing to the Generosity totals", function()
-	local ns = load()
-	seedAlt(ns, WARRIOR_ALT)
-	atMailbox(ns, { strengthPlate() })
-	local before = ns.db.global.stats.gifts
-	ns.UI:Distribute()
-	ns.fire("MAIL_SUCCESS")
-	equal(ns.db.global.stats.gifts, before, "no gift counted")
 end)
 
 --[[

@@ -17,12 +17,14 @@ local AceGUI = LibStub("AceGUI-3.0")
 	redraws the whole panel after every set, so saving on each keystroke would take the cursor out
 	of the box mid-word. This widget writes the profile itself on every change and repaints only
 	its own preview, and AceConfigDialog never hears about the typing. It is fed as a description
-	row, the one control type whose only calls are SetText and SetFontObject.
+	row, the one control type whose only calls are SetText and SetFontObject. The row's name, a key of
+	Distributor.LETTERS, says which letter it edits.
 
 	No length limit while typing: Distributor:BuildSubject and BuildBody cut an overlong copy and
-	end it with "...", and the preview shows that cut as it happens.
+	end it with "...", and the preview shows that cut as it happens. The preview and the counts are
+	written for one sample gift, with {name} and {item} filled in; the boxes keep them as typed.
 ]]
-local WIDGET_TYPE, WIDGET_VERSION = ADDON_NAME .. "_MailEditor", 1
+local WIDGET_TYPE, WIDGET_VERSION = ADDON_NAME .. "_MailEditor", 3
 
 -- On the Spacing Scale, as every gap in the add-on's own layout is.
 local HEADING_HEIGHT = 16
@@ -32,6 +34,8 @@ local BODY_LINES = 16
 local SUBJECT_LABEL_HEIGHT = 16
 local PREVIEW_PADDING = 8
 local BODY_GAP = 8
+-- Two wrapped lines of the {name} and {item} hint under the body box.
+local TOKENS_HEIGHT = 32
 
 local PREVIEW_BACKDROP = {
 	bgFile = [[Interface\Tooltips\UI-Tooltip-Background]],
@@ -40,9 +44,25 @@ local PREVIEW_BACKDROP = {
 	insets = { left = 4, right = 3, top = 4, bottom = 3 },
 }
 
--- "16/31", red once it runs past the limit and will be cut.
-local function Measure(key, text)
-	local length, max = #Distributor:CleanText(text), Distributor.MAIL_FIELDS[key].max
+-- The gift the preview is written for. The ID stands in for the item's name until the client has it.
+local function SampleGift(self)
+	local itemID = Distributor.SAMPLE_ITEM
+	return {
+		name = Distributor.SAMPLE_NAME,
+		item = (C_Item.GetItemInfo(itemID)) or L["LOADING_ITEM"]:format(itemID),
+		guild = self.letter == "GUILD",
+	}
+end
+
+-- The profile key this editor's "subject" or "body" box is saved under.
+local function FieldKey(self, field)
+	return Distributor.LETTERS[self.letter][field]
+end
+
+-- "16/31" for the filled text, red once it runs past the limit and will be cut.
+local function Measure(self, field)
+	local text = Distributor:FillTokens(Distributor:CleanText(self[field]:GetText()), SampleGift(self))
+	local length, max = #text, Distributor.MAIL_FIELDS[FieldKey(self, field)].max
 	local color = (length > max) and GetColor("OFF") or GetColor("HELP")
 	return length, max, color
 end
@@ -81,9 +101,10 @@ end
 ]]
 local function Wrap(self)
 	local width = self.preview:GetWidth() - PREVIEW_PADDING * 2
+	local gift = SampleGift(self)
 	for fontString, text in pairs({
-		[self.previewSubject] = Distributor:BuildSubject(),
-		[self.previewBody] = Distributor:BuildBody(),
+		[self.previewSubject] = Distributor:BuildSubject(gift),
+		[self.previewBody] = Distributor:BuildBody(gift),
 	}) do
 		if width > 0 then
 			fontString:SetWidth(width)
@@ -97,8 +118,8 @@ end
 local function Repaint(self)
 	Wrap(self)
 
-	local subjectLength, subjectMax, subjectColor = Measure("mailSubject", self.subject:GetText())
-	local bodyLength, bodyMax, bodyColor = Measure("mailBody", self.body:GetText())
+	local subjectLength, subjectMax, subjectColor = Measure(self, "subject")
+	local bodyLength, bodyMax, bodyColor = Measure(self, "body")
 	self.count:SetText(
 		subjectColor
 			.. L["OPTIONS_MAIL_COUNT_SUBJECT"]:format(subjectLength, subjectMax)
@@ -111,14 +132,30 @@ end
 
 -- Every redraw of the panel, and a Reset or profile switch is one, re-reads the profile.
 local function Load(self)
-	self.subject:SetText(Distributor:EditableText("mailSubject"))
-	self.body:SetText(Distributor:EditableText("mailBody"))
+	self.subject:SetText(Distributor:EditableText(FieldKey(self, "subject")))
+	self.body:SetText(Distributor:EditableText(FieldKey(self, "body")))
+	if not C_Item.GetItemInfo(Distributor.SAMPLE_ITEM) then
+		C_Item.RequestLoadItemDataByID(Distributor.SAMPLE_ITEM)
+	end
 	Repaint(self)
 end
 
-local function OnChanged(self, key)
+-- The editors on screen, for the sample item's name landing: only they repaint, or the page would take the cursor.
+local shownEditors = {}
+
+local function OnGetItemInfoReceived(itemID, success)
+	if itemID ~= Distributor.SAMPLE_ITEM or success == false then
+		return
+	end
+	for editor in pairs(shownEditors) do
+		Repaint(editor)
+	end
+end
+ns.On("GET_ITEM_INFO_RECEIVED", OnGetItemInfoReceived)
+
+local function OnChanged(self, field)
 	return function(_, _, text)
-		Distributor:SaveCustomText(key, text)
+		Distributor:SaveCustomText(FieldKey(self, field), text)
 		Repaint(self)
 	end
 end
@@ -141,17 +178,23 @@ local methods = {
 		self.rowHeight = self.baseHeight
 		self.previewWidth = nil
 		self:SetHeight(self.baseHeight)
+		shownEditors[self] = true
 	end,
 
 	OnRelease = function(self)
+		shownEditors[self] = nil
 		-- AceGUI leaves the old container here, and Fit would lay out a page that is no longer shown.
 		self.parent = nil
 		self.subject:ClearFocus()
 		self.body:ClearFocus()
 	end,
 
-	-- AceConfigDialog hands a description row its name; this row draws its own text instead.
-	SetText = function(self)
+	--[[
+		AceConfigDialog hands a description row its name, here the letter to edit. Set before anything
+		is loaded, every time: a recycled editor may last have held the other letter.
+	]]
+	SetText = function(self, letter)
+		self.letter = Distributor.LETTERS[letter] and letter or "EVERYONE"
 		Load(self)
 	end,
 
@@ -162,7 +205,7 @@ local function Constructor()
 	local frame = CreateFrame("Frame", nil, UIParent)
 	frame:Hide()
 
-	local widget = { frame = frame, type = WIDGET_TYPE }
+	local widget = { frame = frame, type = WIDGET_TYPE, letter = "EVERYONE" }
 
 	local yours = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	yours:SetPoint("TOPLEFT")
@@ -174,7 +217,7 @@ local function Constructor()
 	subject:SetMaxLetters(0)
 	subject.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -HEADING_HEIGHT)
 	subject.frame:SetPoint("RIGHT", frame, "CENTER", -COLUMN_GAP / 2, 0)
-	subject:SetCallback("OnTextChanged", OnChanged(widget, "mailSubject"))
+	subject:SetCallback("OnTextChanged", OnChanged(widget, "subject"))
 
 	local body = Adopt(AceGUI:Create("MultiLineEditBox"), frame)
 	body:SetLabel(L["OPTIONS_MAIL_BODY"])
@@ -182,10 +225,21 @@ local function Constructor()
 	body:SetNumLines(BODY_LINES)
 	body.frame:SetPoint("TOPLEFT", subject.frame, "BOTTOMLEFT", 0, -BODY_GAP)
 	body.frame:SetPoint("RIGHT", frame, "CENTER", -COLUMN_GAP / 2, 0)
-	body:SetCallback("OnTextChanged", OnChanged(widget, "mailBody"))
+	body:SetCallback("OnTextChanged", OnChanged(widget, "body"))
+
+	local tokens = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	tokens:SetPoint("TOPLEFT", body.frame, "BOTTOMLEFT", 0, -4)
+	tokens:SetPoint("RIGHT", frame, "CENTER", -COLUMN_GAP / 2, 0)
+	tokens:SetHeight(TOKENS_HEIGHT)
+	tokens:SetJustifyH("LEFT")
+	tokens:SetJustifyV("TOP")
+	local help, info = GetColor("HELP"), GetColor("INFO")
+	tokens:SetText(
+		help .. L["OPTIONS_MAIL_TOKENS"]:format(info .. "{name}|r" .. help, info .. "{item}|r" .. help) .. "|r"
+	)
 
 	local count = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	count:SetPoint("TOPLEFT", body.frame, "BOTTOMLEFT", 0, -4)
+	count:SetPoint("TOPLEFT", tokens, "BOTTOMLEFT", 0, -4)
 	count:SetJustifyH("LEFT")
 
 	local heading = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -211,7 +265,7 @@ local function Constructor()
 		A run with no spaces wraps mid-word, as in the editor beside it: left unwrapped, it ran past
 		the edge, ended in "...", and took every line after it, the footer included.
 	]]
-	local previewBody = preview:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	local previewBody = preview:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	previewBody:SetPoint("TOPLEFT", previewSubject, "BOTTOMLEFT", 0, -PREVIEW_PADDING)
 	previewBody:SetJustifyH("LEFT")
 	previewBody:SetJustifyV("TOP")
@@ -220,7 +274,13 @@ local function Constructor()
 	widget.subject, widget.body, widget.count = subject, body, count
 	widget.preview, widget.previewSubject, widget.previewBody = preview, previewSubject, previewBody
 	-- The editor's own extent: the shortest the row, and the box, are ever drawn.
-	widget.baseHeight = HEADING_HEIGHT + subject.frame:GetHeight() + BODY_GAP + body.frame:GetHeight() + 24
+	widget.baseHeight = HEADING_HEIGHT
+		+ subject.frame:GetHeight()
+		+ BODY_GAP
+		+ body.frame:GetHeight()
+		+ 4
+		+ TOKENS_HEIGHT
+		+ 24
 	widget.minPreviewHeight = subject.frame:GetHeight() + BODY_GAP + body.frame:GetHeight() - SUBJECT_LABEL_HEIGHT - 4
 	widget.rowHeight = widget.baseHeight
 
@@ -247,6 +307,18 @@ AceGUI:RegisterWidgetType(WIDGET_TYPE, Constructor, WIDGET_VERSION)
 -- Mail Message Panel
 --------------------------------------------------------------------------------
 
+local function GuildLetterValues()
+	local out = {}
+	for _, choice in ipairs(Distributor.GUILD_LETTER_ORDER) do
+		out[choice] = L["OPTIONS_GUILD_LETTER_" .. choice]
+	end
+	return out
+end
+
+local function NoGuildLetter()
+	return not (ns.db and ns.db.profile.guildLetter == "OWN")
+end
+
 function ns.BuildMailOptions()
 	local args = {
 		descIntro = Kit.Desc(L["OPTIONS_MAIL_DESCRIPTION"], 1),
@@ -254,26 +326,47 @@ function ns.BuildMailOptions()
 
 		editor = {
 			type = "description",
-			name = "",
+			name = "EVERYONE",
 			dialogControl = WIDGET_TYPE,
 			width = "full",
 			order = 3,
 		},
-		spacerReset = Kit.Spacer(4),
+		spacerGuildLetter = Kit.Spacer(4),
+
+		guildLetter = Kit.LabelRow(5, nil, L["OPTIONS_GUILD_LETTER"], {
+			type = "select",
+			desc = L["OPTIONS_GUILD_LETTER_DESCRIPTION"],
+			values = GuildLetterValues,
+			sorting = Distributor.GUILD_LETTER_ORDER,
+			get = Kit.GetChoice("profile", "guildLetter", GuildLetterValues, "SAME"),
+			set = Kit.Set("profile", "guildLetter"),
+		}),
+		spacerGuildEditor = Kit.Spacer(6, NoGuildLetter),
+		guildEditor = {
+			type = "description",
+			name = "GUILD",
+			dialogControl = WIDGET_TYPE,
+			width = "full",
+			order = 7,
+			hidden = NoGuildLetter,
+		},
+		spacerReset = Kit.Spacer(8),
 
 		--[[
-			One Reset for both (README-Notes: One mail reset), so it asks. Never disabled: the panel is
-			not redrawn while the player types, so a gate would go stale.
+			One Reset for both letters (README-Notes: One mail reset), so it asks. The Letter to
+			Guildmates choice is not text and stays. Never disabled: the panel is not redrawn while the
+			player types, so a gate would go stale.
 		]]
 		reset = Kit.ResetRow(
-			5,
+			9,
 			nil,
 			L["OPTIONS_MAIL_RESET_CAPTION"],
 			L["OPTIONS_MAIL_RESET_DESCRIPTION"],
 			nil,
 			function()
-				ns.db.profile.mailSubject = ""
-				ns.db.profile.mailBody = ""
+				for key in pairs(Distributor.MAIL_FIELDS) do
+					ns.db.profile[key] = ""
+				end
 			end,
 			L["OPTIONS_MAIL_RESET_CONFIRM"]
 		),

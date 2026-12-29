@@ -97,9 +97,6 @@ Features/UI-Status.lua
 Features/UI-Assignment.lua
 Features/UI-Mailbox.lua
 Features/UI-Mailbox-Tab.lua
-Features/Generosity.lua
-Features/Generosity-Broadcast.lua
-Features/Generosity-Tooltip.lua
 
 # Diagnostics
 Diagnostics/Diagnostics-Kit.lua
@@ -114,7 +111,6 @@ Options/Options-Recipients.lua
 Options/Options-Alts.lua
 Options/Options-Guilds.lua
 Options/Options-Mail.lua
-Options/Options-Generosity.lua
 Options/Options-Profiles.lua
 Options/Options-Feedback-Support.lua
 Options/Options.lua

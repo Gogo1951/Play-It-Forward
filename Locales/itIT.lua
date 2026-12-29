@@ -20,10 +20,10 @@ L["CHAT_OPTIONS_IN_COMBAT"] = "Per precauzione, l'interfaccia delle opzioni non 
 --------------------------------------------------------------------------------
 
 --[[
-	Captions on the window's Gear and Consumables ticks, the twins of the What to Give Away page's
-	Enable Gear Gifts and Enable Consumable Gifts. Shorter than the panel's labels because the bar is
-	narrow; the tooltips, the kind ticks and the dropdown values are the panel's own strings, so a
-	setting is never explained two ways.
+	Captions on the window's Gear and Consumables checkboxes, the twins of the What to Give Away
+	page's Enable Gear Gifts and Enable Consumable Gifts. Shorter than the panel's labels because the
+	bar is narrow; the tooltips, the kind checkboxes and the dropdown values are the panel's own
+	strings, so a setting is never explained two ways.
 ]]
 L["WINDOW_GEAR_LABEL"] = "Equipaggiamento"
 L["WINDOW_CONSUMABLES_LABEL"] = "Consumabili"
@@ -61,7 +61,7 @@ L["WHO_BLOCKED"] =
 L["REOPEN_MENU_OPEN"] = "Apri la finestra di distribuzione"
 L["REOPEN_MENU_CLOSE"] = "Chiudi la finestra di distribuzione"
 L["REOPEN_MENU_OPTIONS"] = "Opzioni di %s"
--- The row that puts the window back beside the mail frame at its first size.
+-- The row that puts the window back beside the mail frame.
 L["REOPEN_MENU_RESET_POSITION"] = "Ripristina la posizione della finestra"
 
 -- In the list while it is empty.
@@ -69,18 +69,34 @@ L["WINDOW_EMPTY"] = "Non resta niente da regalare."
 L["WINDOW_EMPTY_HINT"] = "Cambia le impostazioni qui sopra per vederne altri."
 
 --[[
-	The line above the two buttons: always the next step. One line 624 points wide, cut short
-	rather than wrapped, so keep translations about this long.
+	The last line of the list: what the player's own rules kept off it, such as "Held back 3 by
+	Level Rule, 1 by Keep in Bags." %s is the reasons below, comma-separated.
 ]]
-L["STATUS_START"] = "Premi Trova destinatari per cercare giocatori per %d oggetto/i."
-L["STATUS_MORE"] = "%d ricerca/e in programma. Premi Trova destinatari per continuare."
-L["STATUS_DONE"] = "Ricerca finita. Nessuno in fascia per %d oggetto/i. Riprova più tardi."
-L["STATUS_READY"] = "Premi Distribuisci per inviare %d oggetto/i."
-L["STATUS_AWAY"] = "Apri una cassetta postale per inviare %d oggetto/i."
+L["HELD_BACK"] = "Trattenuti %s."
+-- TRANSLATORS: %d is a count of items, %s the rule's name as the options page writes it.
+L["HELD_BACK_REASON"] = "%d per %s"
+
+--[[
+	The line left of the two buttons: always the next step. It wraps to a second line, about 330
+	points wide, so keep translations about this long.
+
+	A key ending in _ONE is the same string for a count of exactly 1, here and below. A language that
+	words both alike repeats the text.
+]]
+L["STATUS_START_ONE"] = "Premi Trova destinatari per cercare giocatori per %d oggetto."
+L["STATUS_START"] = "Premi Trova destinatari per cercare giocatori per %d oggetti."
+L["STATUS_MORE_ONE"] = "Ancora %d ricerca in programma. Premi Trova destinatari per continuare."
+L["STATUS_MORE"] = "Ancora %d ricerche in programma. Premi Trova destinatari per continuare."
+L["STATUS_DONE_ONE"] = "Ricerca finita. Nessuno in fascia per %d oggetto. Riprova più tardi."
+L["STATUS_DONE"] = "Ricerca finita. Nessuno in fascia per %d oggetti. Riprova più tardi."
+L["STATUS_READY_ONE"] = "Premi Distribuisci per inviare %d oggetto."
+L["STATUS_READY"] = "Premi Distribuisci per inviare %d oggetti."
+L["STATUS_AWAY_ONE"] = "Apri una cassetta postale per inviare %d oggetto."
+L["STATUS_AWAY"] = "Apri una cassetta postale per inviare %d oggetti."
 L["STATUS_SENDING"] = "Invio %d di %d. Clicca Accetta in ogni finestra."
 -- Only Kept gear is left and Disenchant is off: the one switch that sends it anywhere.
 L["STATUS_KEPT_DISENCHANT"] =
-	"Niente da inviare. Attiva il disincanto qui sopra per mandare l'equipaggiamento all'incantatore."
+	"Niente da inviare. Spunta Disincantamento qui sopra per mandare l'equipaggiamento rimasto all'incantatore."
 
 L["SECTION_MATCHED"] = "Assegnati"
 -- "Pending Match", not "no recipient in range": usually the search just has not got there yet.
@@ -109,16 +125,9 @@ L["PICKER_NONE_KEPT"] =
 	The note on a name's right in the recipient list, gray, no brackets. KEPT SHORT: it shares
 	the row with a cross-realm name and a level. Notes are information, never gates.
 ]]
-L["PICKER_TAG_HAS_ONE"] = "Ne ha uno"
-L["PICKER_TAG_REFUSED"] = "Rifiutato"
-L["PICKER_TAG_RECENT"] = "Recente"
--- What each note means, on hovering the name it sits beside.
-L["PICKER_NOTE_HAS_ONE_DESCRIPTION"] =
-	"Già su un'altra riga. La tua scelta ha la precedenza, e una riga che non hai impostato tu trova qualcun altro."
-L["PICKER_NOTE_REFUSED_DESCRIPTION"] =
-	"Una posta inviata a questo giocatore è tornata indietro in questa sessione. Puoi comunque riprovare."
-L["PICKER_NOTE_RECENT_DESCRIPTION"] =
-	"Ha già ricevuto un regalo da te in questa sessione. Torna in cima alla lista quando sale di livello."
+L["PICKER_TAG_HAS_ONE"] = "Ne riceve uno"
+L["PICKER_TAG_REFUSED"] = "Posta respinta"
+L["PICKER_TAG_RECENT"] = "Già ricevuto"
 --[[
 	Near the foot of the list, under its line: a /who aimed at the classes the verdict says
 	this item is for, their own bands first and the fallbacks a press behind them.
@@ -128,13 +137,12 @@ L["PICKER_FIND_FOR_ITEM"] = "Cerca un destinatario migliore"
 L["PICKER_SECTION_ALTS"] = "I tuoi alt"
 L["PICKER_SECTION_GUILD"] = "La tua gilda"
 L["PICKER_SECTION_STRANGERS"] = "Sconosciuti"
--- TRANSLATORS: %s is the enchanter's name, class-colored.
-L["PICKER_DISENCHANT_DESCRIPTION"] = "Invia questo a %s per disincantarlo."
-L["PICKER_DISENCHANT_NONE_DESCRIPTION"] =
-	"Spunta la casella del disincantamento in cima alla finestra e scegli uno dei tuoi personaggi a cui inviare gli oggetti da disincantare."
+-- On the right of the list's Disenchant entry, where the enchanter's name goes, while none is picked.
+L["PICKER_DISENCHANT_NONE"] = "Nessun personaggio scelto"
 
 -- The recipient list's opening lines, above the names. Each is a full sentence with a period.
-L["TOOLTIP_RECIPIENT_CANDIDATES"] = "%d candidato/i, livelli %d-%d."
+L["TOOLTIP_RECIPIENT_CANDIDATES_ONE"] = "%d candidato, livelli %d-%d."
+L["TOOLTIP_RECIPIENT_CANDIDATES"] = "%d candidati, livelli %d-%d."
 -- TRANSLATORS: %s is one to three class names, comma-separated, each from the game itself.
 L["TOOLTIP_RECIPIENT_BEST_FIT"] = "Ideale per %s."
 --[[
@@ -147,11 +155,11 @@ L["TOOLTIP_RECIPIENT_KEPT"] = "Nessuna classe lo vuole, quindi resta nelle tue b
 -- Opens the list on a Kept row going to your enchanter; a row sent there by hand keeps its count instead. %s is that character's name.
 L["TOOLTIP_RECIPIENT_DISENCHANT"] = "Nessuno può usarlo, quindi va a %s per essere disincantato."
 
--- The row's tick box. Every row starts ticked; unticking keeps the item, and stays unticked.
+-- The row's checkbox. Every row starts checked; unchecking keeps the item, and stays unchecked.
 L["TOOLTIP_CHECK_TITLE"] = "Regala"
 L["TOOLTIP_CHECK_SEND"] = "Inviato quando premi Distribuisci. Togli la spunta per tenerlo."
 L["TOOLTIP_CHECK_WAITING"] = "Assegnato appena una ricerca trova qualcuno. Togli la spunta per tenerlo."
--- On the dimmed tick of a row Distribute can never mail as it stands.
+-- On the dimmed checkbox of a row Distribute can never mail as it stands.
 L["TOOLTIP_CHECK_PICK"] = "Scegli qualcuno dalla lista per inviarlo."
 L["TOOLTIP_CHECK_UNREADABLE"] = "Non può essere inviato finché le sue statistiche non sono leggibili."
 
@@ -168,15 +176,17 @@ L["TOOLTIP_CHECK_UNREADABLE"] = "Non può essere inviato finché le sue statisti
 	THE ACTION NAMES A BUTTON, SPELLED OUT. Nothing ties these mentions to the BUTTON_* keys above,
 	so renaming a button here leaves the messages telling the player to press something that is no
 	longer on screen. Change BUTTON_FIND_RECIPIENTS or BUTTON_DISTRIBUTE and read this block through,
-	along with WHO_WAIT, WHO_BLOCKED, STATUS_START, STATUS_MORE, STATUS_READY, PICKER_NONE_IN_RANGE
-	and TOOLTIP_CHECK_SEND above and OPTIONS_GUILD_ADD_DESCRIPTION and OPTIONS_GUILD_ADDED below,
-	which name those buttons too. PICKER_NONE_KEPT names PICKER_FIND_FOR_ITEM the same way.
+	along with WHO_WAIT, WHO_BLOCKED, STATUS_START, STATUS_MORE and STATUS_READY with their _ONE
+	forms, PICKER_NONE_IN_RANGE and TOOLTIP_CHECK_SEND above and
+	OPTIONS_SEND_TO_STRANGERS_DESCRIPTION, OPTIONS_GUILD_ADD_DESCRIPTION and OPTIONS_GUILD_ADDED
+	below, which name those buttons too. PICKER_NONE_KEPT names PICKER_FIND_FOR_ITEM the same way.
 ]]
 L["MAIL_STILL_SENDING"] = "Invio in corso. Un attimo."
 L["MAIL_NOTHING_TO_DISTRIBUTE"] = "Niente da distribuire."
-L["MAIL_DISTRIBUTING"] = "Clicca Accetta in ogni finestra di conferma per inviare %d oggetto/i."
+L["MAIL_DISTRIBUTING_ONE"] = "Clicca Accetta in ogni finestra di conferma per inviare %d oggetto."
+L["MAIL_DISTRIBUTING"] = "Clicca Accetta in ogni finestra di conferma per inviare %d oggetti."
 L["MAIL_ITEM_MOVED"] = "Premi Trova destinatari per ripetere la scansione. %s è stato spostato nelle tue borse."
--- Named rather than dropped quietly: a silent skip looks like the row was never ticked.
+-- Named rather than dropped quietly: a silent skip looks like the row was never checked.
 L["MAIL_ALREADY_HAS_ONE"] = "Scegli qualcun altro per %s. %s ne riceve già uno."
 L["MAIL_NOT_AT_MAILBOX"] = "Torna a una cassetta postale e premi Distribuisci per inviare il resto."
 L["MAIL_MAILBOX_CLOSED"] =
@@ -235,7 +245,7 @@ L["MAIL_POWERED_BY"] = "Powered by Play It Forward, on CurseForge and Wago."
 --------------------------------------------------------------------------------
 
 L["OPTIONS_DESCRIPTION"] =
-	"Spedisci per posta l'equipaggiamento ancora scambiabile, il cibo, le pozioni, le pergamene, gli oli e le pietre che non ti servono più ai tuoi alt, ai compagni di gilda e ai giocatori che stanno salendo di livello, e l'equipaggiamento che nessuno può usare al tuo incantatore perché lo disincanti. Ogni regalo va alla classe a cui si addice di più. Passalo avanti, un oggetto verde alla volta."
+	"Spedisci per posta l'equipaggiamento che si vincola quando equipaggiato, il cibo, le pozioni, le pergamene, gli oli e le pietre che non ti servono più ai tuoi alt, ai compagni di gilda e ai giocatori che stanno salendo di livello, e l'equipaggiamento che nessuno può usare al tuo incantatore perché lo disincanti. Ogni regalo va alla classe a cui si addice di più. Passalo avanti, un oggetto verde alla volta."
 L["OPTIONS_WELCOME"] = "Attiva messaggio di benvenuto"
 L["OPTIONS_WELCOME_DESCRIPTION"] = "Mostra la versione e il promemoria delle impostazioni all'accesso."
 
@@ -243,10 +253,8 @@ L["OPTIONS_FEATURES_HEADER"] = "Funzionalità"
 -- The root panel's Features switches name each feature; each feature's own page switches it with Enable.
 L["OPTIONS_FEATURE_GEAR"] = "Regali di equipaggiamento"
 L["OPTIONS_FEATURE_CONSUMABLES"] = "Regali di consumabili"
-L["OPTIONS_FEATURE_SHARE"] = "Condivisione medaglia"
 L["OPTIONS_ENABLE_GEAR"] = "Attiva regali di equipaggiamento"
 L["OPTIONS_ENABLE_CONSUMABLES"] = "Attiva regali di consumabili"
-L["OPTIONS_ENABLE_SHARE"] = "Attiva condivisione medaglia"
 
 L["OPTIONS_COMMANDS_HEADER"] = "/Comandi"
 L["OPTIONS_COMMAND"] = "/pif"
@@ -307,7 +315,7 @@ L["OPTIONS_KEEP_IN_BAGS_DESCRIPTION"] =
 --[[
 	Kept gear mailed to one of your own characters instead of staying in your bags: one toggle with
 	the enchanter beside it, no header, and the explanation in the tooltip. Gear only, consumables do
-	not disenchant, so the label says Gear. The window's Disenchant tick shares the description. The
+	not disenchant, so the label says Gear. The window's Disenchant checkbox shares the description. The
 	dropdown lists every character on this realm or a connected one, on this faction, that has
 	logged in with the add-on.
 ]]
@@ -350,6 +358,9 @@ L["OPTIONS_PRIORITIZE_GUILDS_DESCRIPTION"] =
 L["OPTIONS_STRANGERS_HEADER"] = "Quando cerchi sconosciuti"
 L["OPTIONS_STRANGERS_DESCRIPTION"] =
 	"Come vengono confrontati tra loro i giocatori trovati con /who. A parità di idoneità, l'equipaggiamento va prima a chi molto probabilmente sta salendo di livello e lo userà davvero."
+L["OPTIONS_SEND_TO_STRANGERS"] = "Invia agli sconosciuti"
+L["OPTIONS_SEND_TO_STRANGERS_DESCRIPTION"] =
+	"Cerca con /who giocatori che stanno salendo di livello quando un oggetto non si addice a nessun alt o compagno di gilda. Senza spunta, gli oggetti vengono offerti solo ai tuoi personaggi e ai compagni di gilda, e Trova destinatari cerca solo le gilde che hai aggiunto per nome."
 L["OPTIONS_PRIORITIZE_LEVELING_ZONES"] = "Dai priorità agli sconosciuti in zone adatte al loro livello"
 L["OPTIONS_PRIORITIZE_LEVELING_ZONES_DESCRIPTION"] =
 	"Offri l'equipaggiamento prima ai giocatori che fanno missioni in una zona pensata per il loro livello, rispetto a quelli in città. Sono loro i più propensi ad apprezzare la tua gentilezza."
@@ -419,7 +430,7 @@ L["OPTIONS_ALTS_INTRO"] =
 	"I tuoi personaggi, ognuno aggiunto quando accede con Play It Forward. Scegline uno a sinistra per decidere se riceve posta e per quali specializzazioni gli viene inviato equipaggiamento."
 L["OPTIONS_SEND_TO_ALTS"] = "Invia agli alt"
 L["OPTIONS_SEND_TO_ALTS_DESCRIPTION"] =
-	"Spedisci innanzitutto ai tuoi personaggi, davanti alla tua gilda e agli sconosciuti, ma solo gli oggetti per cui la loro classe è la più adatta. Un personaggio conta una volta che ha effettuato l'accesso con Play It Forward su questo reame o su uno connesso, di questa fazione. La posta ai tuoi alt non conta per i totali della Medaglia della Generosità."
+	"Spedisci innanzitutto ai tuoi personaggi, davanti alla tua gilda e agli sconosciuti, ma solo gli oggetti per cui la loro classe è la più adatta. Un personaggio conta una volta che ha effettuato l'accesso con Play It Forward su questo reame o su uno connesso, di questa fazione."
 -- In each character's pane while Send to Alts is off.
 L["OPTIONS_ALTS_OFF"] = "Attiva Invia agli alt per scegliere quali personaggi ricevono posta."
 L["OPTIONS_ALTS_EMPTY"] =
@@ -487,7 +498,8 @@ L["OPTIONS_GUILD_MEMBER_INCLUDE"] = "Includi"
 L["OPTIONS_GUILD_MEMBER_INCLUDE_DESCRIPTION"] =
 	"Spedisci equipaggiamento a questo compagno di gilda. Togli la spunta per una banca di gilda o un alt per le professioni, e non gli verrà mai offerto niente."
 -- TRANSLATORS: %d is a count of guild members, the first %s when the roster was saved ("today", "3 days ago"), the second a character's name.
-L["OPTIONS_GUILD_STATUS"] = "%d membro/i attivo/i, elenco salvato %s da %s."
+L["OPTIONS_GUILD_STATUS_ONE"] = "%d membro attivo, elenco salvato %s da %s."
+L["OPTIONS_GUILD_STATUS"] = "%d membri attivi, elenco salvato %s da %s."
 L["OPTIONS_GUILD_SAVED_TODAY"] = "oggi"
 L["OPTIONS_GUILD_SAVED_YESTERDAY"] = "ieri"
 L["OPTIONS_GUILD_SAVED_DAYS"] = "%d giorni fa"
@@ -506,38 +518,21 @@ L["OPTIONS_MAIL_SUBJECT"] = "Oggetto"
 L["OPTIONS_MAIL_BODY"] = "Testo"
 L["OPTIONS_MAIL_YOURS"] = "Il tuo messaggio"
 L["OPTIONS_MAIL_PREVIEW"] = "Cosa ricevono"
+-- TRANSLATORS: the first %s is {name}, the second {item}, typed the same in every language, so keep their order. Two short lines at most.
+L["OPTIONS_MAIL_TOKENS"] = "%s diventa il loro nome. %s diventa il nome del regalo."
 L["OPTIONS_MAIL_COUNT_SUBJECT"] = "Oggetto %d/%d"
 L["OPTIONS_MAIL_COUNT_BODY"] = "Testo %d/%d"
+L["OPTIONS_GUILD_LETTER"] = "Lettera alla gilda"
+L["OPTIONS_GUILD_LETTER_DESCRIPTION"] =
+	"Cosa ricevono i tuoi compagni di gilda con un regalo. Nessuna invia solo l'oggetto, come lo ricevono i tuoi personaggi."
+-- The three choices. The description above names the last one.
+L["OPTIONS_GUILD_LETTER_SAME"] = "La stessa per tutti"
+L["OPTIONS_GUILD_LETTER_OWN"] = "Una tutta loro"
+L["OPTIONS_GUILD_LETTER_NONE"] = "Nessuna"
 L["OPTIONS_MAIL_RESET_DESCRIPTION"] = "Torna all'oggetto e al testo predefiniti."
 -- The Reset row's caption and its confirm.
 L["OPTIONS_MAIL_RESET_CAPTION"] = "Messaggio della posta"
 L["OPTIONS_MAIL_RESET_CONFIRM"] = "Tornare all'oggetto e al testo predefiniti?"
-
---------------------------------------------------------------------------------
--- Options: Badge of Generosity Panel
---------------------------------------------------------------------------------
-
---[[
-	ONE KEY FOR THE PAGE AND THE BADGE: the page's name in the options list and the heading over the
-	totals on player tooltips. The tooltip draws the Short Name on the heading's right, so it never
-	carries the name itself.
-]]
-L["BADGE_OF_GENEROSITY"] = "Medaglia della Generosità"
-L["OPTIONS_GENEROSITY_DESCRIPTION"] =
-	"I tuoi totali di donazioni, da tutti i personaggi del tuo account. Compaiono nel tuo tooltip del giocatore in città e locande, dove gli altri utenti di Play It Forward li vedono passando il cursore su di te, e tu vedi i loro. Sono nascosti in spedizioni, incursioni e in giro per il mondo."
-
---[[
-	Account-wide giving tally, read-only here. Item Levels counts equippable gear only. The unit
-	tooltip reuses the four labels, so the two surfaces never disagree.
-]]
-L["OPTIONS_GENEROSITY_GIFTS"] = "Regali"
-L["OPTIONS_GENEROSITY_ITEMS"] = "Oggetti"
-L["OPTIONS_GENEROSITY_ITEM_LEVELS"] = "Livelli oggetto"
-L["OPTIONS_GENEROSITY_VALUE"] = "Valore in oro"
-
--- Sharing the tally with nearby players.
-L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
-	"I giocatori vicini a te in città e locande possono vedere i tuoi totali nel tuo tooltip. Disattivandolo smetti di condividerli, ma continui a vedere i loro, e i tuoi totali continuano a contare in ogni caso."
 
 --------------------------------------------------------------------------------
 -- Options: Feedback & Support Panel

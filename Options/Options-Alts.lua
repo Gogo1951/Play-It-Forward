@@ -96,10 +96,10 @@ local function AltsOffLine()
 end
 
 -- The pane is narrower than a panel, so the gear level rows use their own label and control widths.
-local function LevelRow(order, caption, control)
+local function LevelRow(order, hidden, caption, control)
 	control.name = ""
 	control.width = Kit.TREE_CONTROL_WIDTH
-	return Kit.Row(order, nil, { Kit.Label(caption, nil, Kit.TREE_LABEL_WIDTH, control.desc), control })
+	return Kit.Row(order, hidden, { Kit.Label(caption, nil, Kit.TREE_LABEL_WIDTH, control.desc), control })
 end
 
 local function AltPane(key, alt)
@@ -131,15 +131,16 @@ local function AltPane(key, alt)
 		},
 		--[[
 			Gear Levels: the lowest and highest gear this alt is mailed, each a label beside its
-			dropdown, a spacer between the rows and before the line turning both into real levels.
-			Stored only off the default.
+			dropdown, a spacer under the heading, between the rows and before the line turning both
+			into real levels. Stored only off the default. These and the specs below are hidden, with
+			their values kept, while the character is unticked: nothing here applies to it then.
 		]]
-		spacerLevels = Kit.Spacer(4),
-		levelsLabel = Kit.Header(L["OPTIONS_ALT_LEVELS"], 5),
-		levelsBelow = LevelRow(7, L["OPTIONS_ALT_LEVEL_LOWEST"], {
+		spacerLevels = Kit.Spacer(4, Off),
+		levelsLabel = Kit.Header(L["OPTIONS_ALT_LEVELS"], 5, Off),
+		spacerLevelsHeader = Kit.Spacer(6, Off),
+		levelsBelow = LevelRow(7, Off, L["OPTIONS_ALT_LEVEL_LOWEST"], {
 			type = "select",
 			desc = L["OPTIONS_ALT_LEVEL_LOWEST_DESCRIPTION"],
-			disabled = Off,
 			values = BelowValues,
 			sorting = ns.ALT_LEVELS_BELOW_ORDER,
 			get = function()
@@ -150,11 +151,10 @@ local function AltPane(key, alt)
 				Changed()
 			end,
 		}),
-		spacerLevelsBetween = Kit.Spacer(8),
-		levelsAbove = LevelRow(10, L["OPTIONS_ALT_LEVEL_HIGHEST"], {
+		spacerLevelsBetween = Kit.Spacer(8, Off),
+		levelsAbove = LevelRow(10, Off, L["OPTIONS_ALT_LEVEL_HIGHEST"], {
 			type = "select",
 			desc = L["OPTIONS_ALT_LEVEL_HIGHEST_DESCRIPTION"],
-			disabled = Off,
 			values = AboveValues,
 			sorting = ns.ALT_LEVELS_ABOVE_ORDER,
 			get = function()
@@ -165,7 +165,7 @@ local function AltPane(key, alt)
 				Changed()
 			end,
 		}),
-		spacerLevelsSummary = Kit.Spacer(11),
+		spacerLevelsSummary = Kit.Spacer(11, Off),
 		levelsSummary = {
 			type = "description",
 			name = function()
@@ -173,9 +173,11 @@ local function AltPane(key, alt)
 			end,
 			fontSize = "medium",
 			order = 12,
+			hidden = Off,
 		},
-		spacerSpecs = Kit.Spacer(13),
-		specsLabel = Kit.Header(L["OPTIONS_ALT_SPECS"], 14),
+		spacerSpecs = Kit.Spacer(13, Off),
+		specsLabel = Kit.Header(L["OPTIONS_ALT_SPECS"], 14, Off),
+		spacerSpecsHeader = Kit.Spacer(15, Off),
 	}
 	for index, spec in ipairs(ns.Data.SPECS[alt.class] or {}) do
 		args["spec" .. index] = {
@@ -184,7 +186,7 @@ local function AltPane(key, alt)
 			desc = L["OPTIONS_ALT_SPEC_TICK_DESCRIPTION"],
 			width = SPEC_WIDTH,
 			order = 20 + index,
-			disabled = Off,
+			hidden = Off,
 			get = function()
 				return ns.Alts:SpecsFor(alt)[spec.key] == true
 			end,

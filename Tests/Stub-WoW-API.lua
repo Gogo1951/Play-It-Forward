@@ -252,7 +252,6 @@ function Stub.Item(fields)
 		bindType = fields.bindType or 2, -- Bind on Equip
 		isBound = fields.isBound or false,
 		count = fields.count or 1,
-		sellPrice = fields.sellPrice or 0, -- copper; C_Item.GetItemInfo's 11th value
 		stats = fields.stats or {},
 		tooltipLines = fields.tooltipLines,
 		suffix = fields.suffix,
@@ -340,33 +339,9 @@ function Stub.Install()
 	}
 	Enum = {
 		SeasonID = { SeasonOfDiscovery = 2 },
-		TooltipDataType = { Unit = 2 },
 		PlayerInteractionType = { MailInfo = 17 },
 	}
 
-	--[[
-		The unit tooltip has two hooks. With no processor the add-on hooks OnTooltipSetUnit, the
-		older shape; a case wanting the processor sets Stub.useTooltipProcessor before it loads and
-		reads the registered post-call back from Stub.tooltipPostCalls.
-	]]
-	Stub.tooltipPostCalls = {}
-	if Stub.useTooltipProcessor then
-		TooltipDataProcessor = {
-			AddTooltipPostCall = function(dataType, fn)
-				Stub.tooltipPostCalls[dataType] = fn
-			end,
-		}
-	else
-		TooltipDataProcessor = nil
-	end
-
-	-- Unit identity reads as secret on WoW Forever in combat; a case wanting that sets the flag.
-	Stub.identitySecret = false
-	C_Secrets = {
-		ShouldUnitIdentityBeSecret = function()
-			return Stub.identitySecret
-		end,
-	}
 	C_Seasons = {
 		GetActiveSeason = function()
 			return Stub.season or 0
@@ -428,16 +403,7 @@ function Stub.Install()
 		return Stub.playerLevel
 	end
 
-	--[[
-		Resting gates the Given Away broadcast and its tooltip block, so it starts true: the sharing
-		cases are about sharing, not about standing in the right place. A case that wants the gate
-		shut sets Stub.resting = false, which is the raid and open-world state.
-	]]
-	Stub.resting = true
-	IsResting = function()
-		return Stub.resting
-	end
-	-- Combat is player state the way resting is: a case that wants the lockdown sets it.
+	-- A case that wants the combat lockdown sets it.
 	Stub.inCombat = false
 	InCombatLockdown = function()
 		return Stub.inCombat
@@ -501,15 +467,6 @@ function Stub.Install()
 	rawset(GameTooltip, "GetOwner", function(self)
 		return rawget(self, "_owner")
 	end)
-	--[[
-		WoW Forever's GameTooltip runs on tooltip data; the Classic clients expose the processor
-		but keep the legacy scripts. A case wanting the Classic shape sets Stub.legacyTooltipFrames.
-	]]
-	if Stub.useTooltipProcessor and not Stub.legacyTooltipFrames then
-		rawset(GameTooltip, "GetPrimaryTooltipData", function()
-			return {}
-		end)
-	end
 
 	GetLocale = function()
 		return "enUS"
@@ -620,20 +577,10 @@ function Stub.Install()
 			1,
 			def.equipLoc,
 			"",
-			def.sellPrice or 0,
+			0,
 			def.classID,
 			def.subclassID,
 			def.bindType
-	end
-
-	--[[
-		True when the item has an equip slot, the way the client answers it. Generosity:RecordSend
-		leans on this to count item level for gear only, so a consumable (equipLoc "") must come
-		back false rather than being told apart some other way.
-	]]
-	local function isEquippableItem(link)
-		local def = Stub.itemsByLink[link]
-		return def ~= nil and def.equipLoc ~= nil and def.equipLoc ~= ""
 	end
 
 	-- The Classic Era shape: the stats reader is a bare global, and C_Item has no GetItemStats.
@@ -653,7 +600,6 @@ function Stub.Install()
 
 	C_Item = {
 		GetItemInfo = getItemInfo,
-		IsEquippableItem = isEquippableItem,
 		GetItemInfoInstant = function(link)
 			local def = Stub.itemsByLink[link]
 			return def and def.id
@@ -828,47 +774,9 @@ function Stub.Install()
 		panel:Hide()
 	end
 
-	--[[
-		Addon messaging for the Given Away broadcast. RegisterAddonMessagePrefix answers true, as the
-		client does when the prefix table has room; SendAddonMessage records rather than sends, so a
-		case can read Stub.addonMessages to see what went over YELL and with which prefix.
-	]]
-	Stub.addonMessages = {}
-	C_ChatInfo = {
-		RegisterAddonMessagePrefix = function()
-			return true
-		end,
-		SendAddonMessage = function(prefix, message, channel, target)
-			table.insert(Stub.addonMessages, {
-				prefix = prefix,
-				message = message,
-				channel = channel,
-				target = target,
-			})
-		end,
-	}
-
-	--[[
-		Unit reads for the tooltip block. The player is "Tester" on realm "Test"; other units are
-		looked up in Stub.unitsByToken, which a tooltip case seeds. Absent that table, only "player"
-		resolves, which is all the loaded files touch at load time.
-	]]
+	-- The player is "Tester" on realm "Test"; no other unit resolves.
 	UnitName = function(unit)
-		if unit == "player" then
-			return "Tester"
-		end
-		local person = Stub.unitsByToken and Stub.unitsByToken[unit]
-		if person then
-			return person.name, person.realm
-		end
-		return nil
-	end
-	UnitIsPlayer = function(unit)
-		if unit == "player" then
-			return true
-		end
-		local person = Stub.unitsByToken and Stub.unitsByToken[unit]
-		return person ~= nil and person.isPlayer ~= false
+		return unit == "player" and "Tester" or nil
 	end
 
 	--[[

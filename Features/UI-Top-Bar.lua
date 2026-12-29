@@ -11,19 +11,15 @@ local Picker = ns.Picker
 	the pickers those dropdowns open. Features/UI-Window.lua builds the frame and calls
 	UI:BuildTopBar on it.
 
-	Every size and gap here is on the Spacing Scale, as in Features/UI-Window.lua.
+	Every size and gap here is on the Spacing Scale, as in Features/UI-Window.lua, and the bar starts
+	where the kit puts a window's controls, EDGE in from both sides.
 ]]
 local TICK_SIZE = UI.TICK_SIZE
---[[
-	The top bar starts clear of the portrait, CONTROLS_LEFT in, as Bags Buffs & Buttons' windows'
-	controls do, TOP_BAR_Y down. Its right edge sits EDGE in from the window's.
-]]
-local CONTROLS_LEFT = 64
-local TOP_BAR_Y = 32
-local EDGE = 16
-local LINE_HEIGHT = UI.FIELD_HEIGHT
+local EDGE = UI.EDGE
+local TOP_BAR_Y = ns.MenuKit.WINDOW_BUTTON_BODY_TOP
+local LINE_HEIGHT = TICK_SIZE
 local CONTROL_GAP = 8 -- from a tick's caption to its dropdown, and between the kind ticks
-local CAPTION_GAP = 4
+local CAPTION_GAP = 0 -- the tick's art has room of its own around the box
 local LINE_GAP = 8 -- between the top bar's two lines
 -- The middles of the top bar's two lines, where its dropdowns center.
 local LINE1_MIDDLE = TOP_BAR_Y + LINE_HEIGHT / 2
@@ -96,7 +92,7 @@ function UI:BuildTopBar(window)
 	]]
 	local consumables =
 		BuildToggle(window, L["WINDOW_CONSUMABLES_LABEL"], "TITLE", "OPTIONS_DISTRIBUTE_CONSUMABLES_DESCRIPTION")
-	consumables:SetPoint("LEFT", window, "TOPLEFT", CONTROLS_LEFT, -LINE1_MIDDLE)
+	consumables:SetPoint("LEFT", window, "TOPLEFT", EDGE, -LINE1_MIDDLE)
 	consumables:SetScript("OnClick", function(check)
 		ns.db.profile.includeConsumables = check:GetChecked() and true or false
 		AfterToggle()
@@ -158,7 +154,7 @@ function UI:BuildTopBar(window)
 		if previous then
 			toggle:SetPoint("LEFT", previous.label, "RIGHT", CONTROL_GAP, 0)
 		else
-			toggle:SetPoint("LEFT", window, "TOPLEFT", CONTROLS_LEFT, -LINE2_MIDDLE)
+			toggle:SetPoint("LEFT", window, "TOPLEFT", EDGE, -LINE2_MIDDLE)
 		end
 		toggle:SetScript("OnClick", function(check)
 			ns.db.profile.consumableKinds[kind] = check:GetChecked() and true or false

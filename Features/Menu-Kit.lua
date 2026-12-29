@@ -2,7 +2,8 @@ local ADDON_NAME, ns = ...
 
 -- luacheck: read globals C_Item C_Timer CreateFrame GetCursorPosition GetItemInfo GetItemQualityColor
 -- luacheck: read globals GetTime IsShiftKeyDown MenuUtil NO PlaySound SOUNDKIT StaticPopup_Show UIParent
--- luacheck: read globals UISpecialFrames YES BackdropTemplateMixin MailFrame TSM_API
+-- luacheck: read globals UISpecialFrames YES BackdropTemplateMixin MailFrame TSM_API issecretvalue
+-- luacheck: read globals LibStub GameTooltip
 -- luacheck: globals StaticPopupDialogs GogoMenuKitOwner GogoMenuKitSideTabs
 
 --[[
@@ -89,7 +90,7 @@ local EDGE = SPACE.GROUP -- From the plate's edge to the text, on every side
 local ROW_INSET = SPACE.NEAR -- From the plate's edge to a row's highlight
 local TEXT_INSET = EDGE - ROW_INSET -- From a row's edge to its text
 local PANEL_INSET = EDGE - SPACE.NEAR -- Above the first row and below the last: a row's own SPACE.NEAR makes up EDGE
-local OPTION_INDENT = SPACE.LINE -- Options sit a little in from the text above them, so a list reads as one
+local OPTION_INDENT = SPACE.NEAR -- Options sit 8 in from the text above them, so a list under a heading reads as one
 local RIGHT_GAP = SPACE.GROUP -- From a row's left text to its right side
 local ARROW_GAP = SPACE.LINE -- From a row's right side to the arrow's column
 local LINE_HEIGHT = 12
@@ -991,6 +992,10 @@ local function Side(px, py, ax, ay, bx, by)
 end
 
 local function InTriangle(px, py, ax, ay, bx, by, cx, cy)
+	-- A flat triangle holds no area, so nothing is inside it, not even the line it lies on.
+	if Side(cx, cy, ax, ay, bx, by) == 0 then
+		return false
+	end
 	local d1 = Side(px, py, ax, ay, bx, by)
 	local d2 = Side(px, py, bx, by, cx, cy)
 	local d3 = Side(px, py, cx, cy, ax, ay)
@@ -1056,10 +1061,13 @@ local ArmRest, CancelRest -- The rest on a button before its menu opens (Rest, F
                                         -- and loads after this file: ns.RefreshSettings here is nil
           fallback = nil,               -- optional { RightButton = fn }: when no row's click matches
           publish = nil,                -- false: don't set ns.ShowMenu and the rest
+          stayOpen = nil,               -- true: a click elsewhere, another Gogo menu opening and
+                                        -- CLOSE_DELAY off the cursor close only its sub-menus
       })
 
     A sub-menu with nothing to show doesn't open, and its row has no arrow.
-    Sub-menus go MAX_DEPTH - 1 deep, each on the side the menu opened toward.
+    Sub-menus go MAX_DEPTH - 1 deep, each on the side the menu opened toward;
+    off a window's line, one with no room there opens on the other side.
 
     The first menu an add-on creates without publish = false is its mini-map
     menu, and sets v1's public names: ns.ShowMenu(anchor, flyoutKey, how),
@@ -1071,12 +1079,12 @@ function Kit.CreateMenu(spec)
 		spec = spec,
 		flyouts = spec.flyouts or {},
 		panels = {},
-		state = { open = {}, aim = {}, idle = 0, openLeft = true, openDown = true },
+		state = { open = {}, aim = {}, idle = 0, openDown = true },
 	}, Menu)
 	menu.record = {
 		menu = true,
 		blur = function()
-			menu:Hide()
+			menu:Dismiss()
 		end,
 		isOpen = function()
 			return menu.frame:IsVisible()
@@ -1195,17 +1203,18 @@ end
 
 --[[
     The field a dropdown hangs from: a read-only line on the plate, width wide
-    and Kit.ROW_HEIGHT tall, its value on the left and the kit's arrow on the
-    right. A click opens the kit's list under it (Kit.CreateDropdownMenu), or
-    closes it; a pick writes the entry's left text into the field before its
-    own onClick runs. entries is a list or a function returning one, read on
+    and 26 tall like Kit.CreateWindowDropdown's box, its value on the left and
+    the kit's arrow on the right. A click opens the kit's list under it
+    (Kit.CreateDropdownMenu), or closes it; a pick writes the entry's left text
+    into the field before its own onClick runs. entries is a list or a function returning one, read on
     every open so the check follows the pick. field:SetText(text) and
     field:GetText() read and write what it shows.
 ]]
+local DROPDOWN_HEIGHT = 26
 local dropdownList
 function Kit.CreateDropdownField(parent, width, entries)
 	local field = CreateFrame("Button", nil, parent)
-	field:SetSize(width, Kit.ROW_HEIGHT)
+	field:SetSize(width, DROPDOWN_HEIGHT)
 	Kit.AddPlate(field)
 	field.arrow = field:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	field.arrow:SetPoint("RIGHT", -TEXT_INSET, 0)
@@ -1251,6 +1260,87 @@ function Kit.CreateDropdownField(parent, width, entries)
 		dropdownList:Open(self, list)
 	end)
 	return field
+end
+
+--[[
+    A window's dropdown (Style Guide → WINDOWS → Controls): the options panel's
+    own closed box, AceGUI's Dropdown with no label, 26 tall and width wide,
+    opening the kit's list (Kit.CreateDropdownMenu) under it in place of
+    AceGUI's pullout. A click calls onToggle(dropdown), which returns the
+    entries to show (or nil to show none); a click on the open box closes it.
+    Picks run their own onClick, which sets the box's text.
+    The widget is raised above parent and never released: its button is
+    rewired, so it never goes back to AceGUI's pool for another add-on.
+    dropdown:SetText(text) and dropdown:GetText() set and read what it shows;
+    dropdown:SetTooltip(fill) shows fill(GameTooltip) on hover (Kit.OptionTooltip
+    makes one), or nothing when fill is nil. dropdown.frame is its frame to place,
+    dropdown.widget the AceGUI widget.
+]]
+local windowDropdownList
+function Kit.CreateWindowDropdown(parent, width, onToggle)
+	local AceGUI = LibStub and LibStub("AceGUI-3.0", true)
+	if not AceGUI then
+		return nil
+	end
+	local widget = AceGUI:Create("Dropdown")
+	widget:SetLabel(nil)
+	widget:SetWidth(width)
+	local frame = widget.frame
+	frame:SetParent(parent)
+	frame:SetFrameStrata(parent:GetFrameStrata())
+	frame:SetFrameLevel(parent:GetFrameLevel() + SPACE.NEAR)
+	frame:Show()
+
+	local dropdown = { widget = widget, frame = frame }
+
+	function dropdown:SetText(text)
+		self.value = text
+		widget:SetText(text or "")
+	end
+
+	function dropdown:GetText()
+		return self.value
+	end
+
+	function dropdown:SetTooltip(fill)
+		self.tooltip = fill
+	end
+
+	local function Toggle()
+		windowDropdownList = windowDropdownList or Kit.CreateDropdownMenu(ADDON_NAME .. "MenuKitWindowDropdown")
+		PlayClick()
+		if windowDropdownList:IsOpenFor(frame) then
+			windowDropdownList:Close()
+			return
+		end
+		local entries = onToggle and onToggle(dropdown)
+		if entries then
+			windowDropdownList:Open(frame, entries)
+		end
+	end
+	for _, button in ipairs({ widget.button, widget.button_cover }) do
+		if button then
+			button:SetScript("OnClick", Toggle)
+		end
+	end
+
+	widget:SetCallback("OnEnter", function()
+		if not dropdown.tooltip or not GameTooltip then
+			return
+		end
+		-- On the side away from the screen's edge, as a menu opens.
+		local center = frame:GetCenter()
+		local right = not center or center < UIParent:GetWidth() / 2
+		GameTooltip:SetOwner(frame, right and "ANCHOR_RIGHT" or "ANCHOR_LEFT")
+		dropdown.tooltip(GameTooltip)
+		GameTooltip:Show()
+	end)
+	widget:SetCallback("OnLeave", function()
+		if GameTooltip and GameTooltip:GetOwner() == frame then
+			GameTooltip:Hide()
+		end
+	end)
+	return dropdown
 end
 
 -- Every open menu redraws in place; the rest wait until they open.
@@ -1317,58 +1407,71 @@ local function LineInset(line, openLeft)
 	return ROW_INSET
 end
 
---[[
-    Where a menu opens (MINIMAP MENU → Placement, MENUS → Opening and Closing),
-    decided once by which half of the screen it opens in:
-      "hover", "click"  off a button's corner, the menu's corner MENU_GAP from the opposite one
-      "line"            off a window's line, overlapping the window's edge by FLYOUT_OVERLAP
-      "cursor"          a right-click menu, at the cursor, as the game opens its own
-]]
-function Menu:Place(anchor, how)
-	local main, state = self.frame, self.state
-	local width, height = UIParent:GetWidth(), UIParent:GetHeight()
-	main:ClearAllPoints()
-	if how == "cursor" or not anchor then
-		local scale = UIParent:GetEffectiveScale()
-		local x, y = GetCursorPosition()
-		x, y = x / scale, y / scale
-		state.openLeft, state.openDown = x > width / 2, y > height / 2
-		local point = (state.openDown and "TOP" or "BOTTOM") .. (state.openLeft and "RIGHT" or "LEFT")
-		main:SetPoint(point, UIParent, "BOTTOMLEFT", x, y)
-	else
-		local x, y = anchor:GetCenter()
-		local scale = anchor:GetEffectiveScale() / UIParent:GetEffectiveScale()
-		state.openLeft = (x or 0) * scale > width / 2
-		state.openDown = (y or 0) * scale > height / 2
-		if how == "line" then
-			local inside = Kit.FLYOUT_OVERLAP - LineInset(anchor, state.openLeft)
-			if state.openLeft then
-				main:SetPoint("TOPRIGHT", anchor, "TOPLEFT", inside, Kit.FLYOUT_RISE)
-			else
-				main:SetPoint("TOPLEFT", anchor, "TOPRIGHT", -inside, Kit.FLYOUT_RISE)
-			end
-		else
-			local point = (state.openDown and "TOP" or "BOTTOM") .. (state.openLeft and "RIGHT" or "LEFT")
-			local relative = (state.openDown and "BOTTOM" or "TOP") .. (state.openLeft and "LEFT" or "RIGHT")
-			main:SetPoint(
-				point,
-				anchor,
-				relative,
-				state.openLeft and -MENU_GAP or MENU_GAP,
-				state.openDown and -MENU_GAP or MENU_GAP
-			)
-		end
-	end
-end
-
--- A sub-menu beside the row that opened it, overlapping its panel, its first row level with that row.
-local function PlaceFlyout(panel, row, openLeft)
-	local inside = Kit.FLYOUT_OVERLAP - ROW_INSET
+-- Beside a row or a window's line, its first row level with it, inside points over that row's end.
+local function PlaceBeside(panel, row, inside, openLeft)
+	panel.openLeft = openLeft
 	panel:ClearAllPoints()
 	if openLeft then
 		panel:SetPoint("TOPRIGHT", row, "TOPLEFT", inside, Kit.FLYOUT_RISE)
 	else
 		panel:SetPoint("TOPLEFT", row, "TOPRIGHT", -inside, Kit.FLYOUT_RISE)
+	end
+end
+
+-- True when a drawn panel, placed as PlaceBeside would, stays on the screen on that side.
+local function FitsBeside(panel, row, inside, openLeft)
+	local left, right = row:GetLeft(), row:GetRight()
+	if not (left and right) then
+		return true
+	end
+	local scale = row:GetEffectiveScale()
+	local reach = (panel:GetWidth() - inside) * panel:GetEffectiveScale()
+	if openLeft then
+		return left * scale - reach >= 0
+	end
+	return right * scale + reach <= UIParent:GetWidth() * UIParent:GetEffectiveScale()
+end
+
+--[[
+    Where a menu opens (MINIMAP MENU → Placement, MENUS → Sub-menus, Opening
+    and Closing), decided once as it opens:
+      "hover", "click"  off a button's corner, the menu's corner MENU_GAP from the opposite one,
+                        by which half of the screen the button is in
+      "line"            off a window's line, overlapping the window's edge by FLYOUT_OVERLAP: on
+                        the right, where the arrow is, unless Render finds it doesn't fit there
+      "cursor"          a right-click menu, at the cursor, as the game opens its own, by halves
+]]
+function Menu:Place(anchor, how)
+	local main, state = self.frame, self.state
+	local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+	state.fitting = false
+	if how == "line" and anchor then
+		state.fitting = true -- Its width is known only once it's drawn
+		PlaceBeside(main, anchor, Kit.FLYOUT_OVERLAP - LineInset(anchor, false), false)
+		return
+	end
+	main:ClearAllPoints()
+	if how == "cursor" or not anchor then
+		local scale = UIParent:GetEffectiveScale()
+		local x, y = GetCursorPosition()
+		x, y = x / scale, y / scale
+		main.openLeft, state.openDown = x > width / 2, y > height / 2
+		local point = (state.openDown and "TOP" or "BOTTOM") .. (main.openLeft and "RIGHT" or "LEFT")
+		main:SetPoint(point, UIParent, "BOTTOMLEFT", x, y)
+	else
+		local x, y = anchor:GetCenter()
+		local scale = anchor:GetEffectiveScale() / UIParent:GetEffectiveScale()
+		main.openLeft = (x or 0) * scale > width / 2
+		state.openDown = (y or 0) * scale > height / 2
+		local point = (state.openDown and "TOP" or "BOTTOM") .. (main.openLeft and "RIGHT" or "LEFT")
+		local relative = (state.openDown and "BOTTOM" or "TOP") .. (main.openLeft and "LEFT" or "RIGHT")
+		main:SetPoint(
+			point,
+			anchor,
+			relative,
+			main.openLeft and -MENU_GAP or MENU_GAP,
+			state.openDown and -MENU_GAP or MENU_GAP
+		)
 	end
 end
 
@@ -1429,12 +1532,23 @@ function Menu:Open(anchor, how, flyoutKey, rested)
 	self:Render()
 end
 
+-- Also drops a rest still waiting to open it, so a click that closes it can't be followed by the rest reopening it.
 function Menu:Hide()
+	CancelRest(self)
 	self.frame:Hide()
 end
 
 function Menu:IsShown()
 	return self.frame:IsShown()
+end
+
+-- What a click elsewhere, another menu opening or the close timer does: hides the menu, or only its sub-menus with stayOpen.
+function Menu:Dismiss()
+	if self.spec.stayOpen then
+		self:CloseFrom(2)
+	else
+		self:Hide()
+	end
 end
 
 -- Redraws in place while open; a no-op otherwise.
@@ -1485,7 +1599,7 @@ function Menu:CloseFrom(depth)
 end
 
 function Menu:Render()
-	local main = self.frame
+	local main, state = self.frame, self.state
 	if not main:IsShown() then
 		return
 	end
@@ -1495,8 +1609,14 @@ function Menu:Render()
 		end,
 	}
 	main:Render(self.spec.build(self) or {}, context)
+	if state.fitting then
+		state.fitting = false
+		if not FitsBeside(main, state.anchor, Kit.FLYOUT_OVERLAP - LineInset(state.anchor, false), false) then
+			PlaceBeside(main, state.anchor, Kit.FLYOUT_OVERLAP - LineInset(state.anchor, true), true)
+		end
+	end
 	for depth = 2, MAX_DEPTH do
-		local key = self.state.open[depth]
+		local key = state.open[depth]
 		local parent = self.panels[depth - 1]
 		local row = key ~= nil and parent and parent:IsShown() and parent:SubmenuRow(key)
 		local builder = row and self:Builder(row.entry)
@@ -1506,11 +1626,24 @@ function Menu:Render()
 			return
 		end
 		local panel = self:Panel(depth)
+		local opening = panel.shownFor ~= key or not panel:IsShown()
 		if panel.shownFor ~= key then
 			panel.scroll, panel.shownFor = 1, key
 		end
 		panel:Render(entries, context)
-		PlaceFlyout(panel, row, self.state.openLeft)
+		-- The way its menu opened; off a window's line, the other way when only that has room. A redraw keeps its side.
+		local inside, openLeft = Kit.FLYOUT_OVERLAP - ROW_INSET, panel.openLeft
+		if opening then
+			openLeft = parent.openLeft
+			if
+				state.how == "line"
+				and not FitsBeside(panel, row, inside, openLeft)
+				and FitsBeside(panel, row, inside, not openLeft)
+			then
+				openLeft = not openLeft
+			end
+		end
+		PlaceBeside(panel, row, inside, openLeft)
 		panel:Show()
 		row:LockHighlight()
 	end
@@ -1559,12 +1692,12 @@ function Menu:AimingAt(depth)
 		if state.engaged or state.how == "cursor" then
 			return false
 		end
-		if state.openLeft == state.openDown then
+		if panel.openLeft == state.openDown then
 			return InTriangle(x, y, apex[1], apex[2], left, top, right, bottom)
 		end
 		return InTriangle(x, y, apex[1], apex[2], right, top, left, bottom)
 	end
-	local edge, pad = state.openLeft and right or left, AIM_PAD * scale
+	local edge, pad = panel.openLeft and right or left, AIM_PAD * scale
 	return InTriangle(x, y, apex[1], apex[2], edge, top + pad, edge, bottom - pad)
 end
 
@@ -1605,10 +1738,10 @@ function Menu:EnterRow(row, panel)
 		return
 	end
 	if self:AimingAt(depth + 1) then
-		state.pending = { row = row, depth = depth, at = GetTime() }
+		state.pending = { row = row, depth = depth, at = GetTime(), submenu = row.entry.submenu }
 		self:Quiet(row)
 	elseif row.opensFlyout then
-		state.pending = { row = row, depth = depth, at = GetTime() }
+		state.pending = { row = row, depth = depth, at = GetTime(), submenu = row.entry.submenu }
 	else
 		self:CloseFrom(depth + 1)
 	end
@@ -1630,6 +1763,11 @@ function Menu:SettleRow()
 	if self:AimingAt(depth + 1) then
 		pending.at = GetTime()
 		return
+	end
+	-- A refresh that rebinds the row to another sub-menu starts the wait again.
+	local submenu = row.entry and row.entry.submenu
+	if submenu ~= pending.submenu then
+		pending.submenu, pending.at = submenu, GetTime()
 	end
 	self:Quiet(nil)
 	if row.opensFlyout then
@@ -1654,7 +1792,7 @@ end
 function Menu:OnUpdate(elapsed)
 	local state = self.state
 	local anchor = state.anchor
-	if anchor and not anchor:IsVisible() then
+	if anchor and not anchor:IsVisible() and not self:IsCursorOver() and not self:IsAiming() then
 		self:Hide()
 		return
 	end
@@ -1683,7 +1821,7 @@ function Menu:OnUpdate(elapsed)
 	state.idle = state.idle + elapsed
 	local delay = (state.rested and not state.engaged) and UNENGAGED_CLOSE or CLOSE_DELAY
 	if state.idle >= delay then
-		self:Hide()
+		self:Dismiss()
 	end
 end
 
@@ -1892,8 +2030,9 @@ function Kit.MakeFocusable(window)
 		isOpen = function()
 			return focus.active and window:IsVisible()
 		end,
+		-- A menu open off one of its lines counts, even where it hangs over another window.
 		isOver = function()
-			return Kit.IsCursorOver(window)
+			return Kit.IsCursorOver(window) or OnWindowMenu(window, false)
 		end,
 		contains = function(frame)
 			return Kit.IsInside(frame, window)
@@ -1987,6 +2126,13 @@ local function WatchWindow(window, elapsed)
 		focus.rest = focus.rest or NewRest()
 		if Rested(focus.rest, elapsed) then
 			Focus(window)
+			-- The line under the cursor had its hover turned away while inactive, and no new one comes.
+			for _, row in ipairs(focus.rows) do
+				if row:IsVisible() and Kit.IsCursorOver(row) then
+					Kit.HoverRowMenu(row, row.menu)
+					break
+				end
+			end
 		end
 	else
 		focus.rest = nil
@@ -2058,7 +2204,7 @@ events:SetScript("OnEvent", function(_, event)
 	for _, menu in ipairs(menus) do
 		local anchor = menu.state.anchor
 		if menu:IsShown() and not menu:IsCursorOver() and not (anchor and Kit.IsCursorOver(anchor)) then
-			menu:Hide()
+			menu:Dismiss()
 		end
 	end
 end)
@@ -2084,11 +2230,15 @@ end
       the title          its text WINDOW_EDGE in from the top and left, the close button
                          (WINDOW_HEADER_HEIGHT square) WINDOW_EDGE in from the right, on its line
       the body           from WINDOW_BODY_TOP: right under the title's line and the
-                         SPACE.NEAR a row holds under its text
+                         SPACE.NEAR a row holds under its text; a body that opens
+                         with buttons from WINDOW_BUTTON_BODY_TOP, SPACE.GROUP under the
+                         title's line, since a button holds no space above its text
       every line         a ROW_HEIGHT row (Kit.AddWindowRow), its highlight across the
                          window ROW_INSET in from each side, its text TEXT_INSET in from that
       between groups     nothing: groups sit edge to edge, and every line under a
                          heading sits WINDOW_LINE_INDENT in from it
+      a button           WINDOW_BUTTON_HEIGHT tall, WINDOW_BUTTON_GAP from the next in its
+                         group, WINDOW_SPACER between groups of buttons
       the foot           the Options line right under the body, no spacer or separator
                          (Kit.PlaceOptionsLine)
       the bottom         WINDOW_EDGE under the last text (Kit.WindowHeight), as on every side
@@ -2099,11 +2249,14 @@ end
 Kit.WINDOW_EDGE = EDGE
 Kit.WINDOW_HEADER_HEIGHT = SPACE.GROUP
 Kit.WINDOW_BODY_TOP = EDGE + LINE_HEIGHT + SPACE.NEAR
+Kit.WINDOW_BUTTON_BODY_TOP = EDGE + LINE_HEIGHT + SPACE.GROUP
 Kit.WINDOW_SPACER = SPACE.GROUP
-Kit.WINDOW_LINE_INDENT = SPACE.LINE
+Kit.WINDOW_LINE_INDENT = SPACE.NEAR
 Kit.WINDOW_ROW_INSET = ROW_INSET
 Kit.WINDOW_TEXT_INSET = TEXT_INSET
 Kit.ROW_HEIGHT = LINE_HEIGHT + 2 * SPACE.NEAR
+Kit.WINDOW_BUTTON_HEIGHT = 24
+Kit.WINDOW_BUTTON_GAP = SPACE.NEAR
 local WINDOW_STEP = 16
 local WINDOW_MIN_WIDTH = 200 -- The maintainer's number (Style Guide → WINDOWS)
 
@@ -2111,18 +2264,22 @@ local WINDOW_MIN_WIDTH = 200 -- The maintainer's number (Style Guide → WINDOWS
     The header of a window drawn on the plate (Buff Duty): the title's text
     EDGE in from the top and left, as every other side's text is, and the
     game's close button EDGE in from the right, centered on the title's line.
-    onClose replaces the button's own click, which would hide a protected
+    A title wider than the room cuts off SPACE.NEAR short of the button
+    instead of running under it. onClose replaces the button's own click, which would hide a protected
     parent. Returns the title's font string and the button; the body starts
-    WINDOW_BODY_TOP down.
+    WINDOW_BODY_TOP down, or WINDOW_BUTTON_BODY_TOP when it opens with buttons.
 ]]
 function Kit.AddWindowHeader(frame, title, onClose)
-	local text = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	text:SetPoint("TOPLEFT", frame, "TOPLEFT", EDGE, -EDGE)
-	text:SetHeight(LINE_HEIGHT)
-	text:SetText(Kit.WindowTitle(title))
 	local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
 	close:SetSize(Kit.WINDOW_HEADER_HEIGHT, Kit.WINDOW_HEADER_HEIGHT)
 	close:SetPoint("RIGHT", frame, "TOPRIGHT", -EDGE, -(EDGE + LINE_HEIGHT / 2))
+	local text = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	text:SetPoint("TOPLEFT", frame, "TOPLEFT", EDGE, -EDGE)
+	text:SetPoint("RIGHT", close, "LEFT", -SPACE.NEAR, 0)
+	text:SetHeight(LINE_HEIGHT)
+	text:SetJustifyH("LEFT")
+	text:SetWordWrap(false)
+	text:SetText(Kit.WindowTitle(title))
 	if onClose then
 		close:SetScript("OnClick", onClose)
 	end
@@ -2294,7 +2451,9 @@ end
     protected for good, and anything written to the panel taints it. While
     shown it asks host again every SIDE_TAB_RECHECK seconds, since a mail
     add-on can put its window up late or swap it for Blizzard's, and another
-    add-on's tab can arrive, without an event saying so.
+    add-on's tab can arrive, without an event saying so. Until its window
+    closes or changes it only ever moves down, so a frame that comes and goes
+    beside the window can't bounce it.
 ]]
 Kit.SIDE_TAB_SIZE = 40 -- The maintainer's numbers (Style Guide → WINDOWS → Side Tabs)
 Kit.SIDE_TAB_TOP = 48
@@ -2327,23 +2486,40 @@ local function RankedAbove(other, frame)
 	return a < b
 end
 
+-- Nil for a frame anchored to a restricted region (the ping system's PingPin): measuring one is an error.
 local function ScreenBox(frame)
-	local left, top = frame:GetLeft(), frame:GetTop()
-	if not (left and top) then
+	if frame.IsAnchoringRestricted and frame:IsAnchoringRestricted() then
+		return nil
+	end
+	local ok, left, bottom, width, height = pcall(frame.GetRect, frame)
+	if not (ok and left and bottom and width and height) then
+		return nil
+	end
+	if
+		issecretvalue
+		and (issecretvalue(left) or issecretvalue(bottom) or issecretvalue(width) or issecretvalue(height))
+	then
 		return nil
 	end
 	local scale = frame:GetEffectiveScale()
-	return left * scale, top * scale, frame:GetWidth() * scale, frame:GetHeight() * scale
+	if issecretvalue and issecretvalue(scale) then
+		return nil
+	end
+	return left * scale, (bottom + height) * scale, width * scale, height * scale
 end
 
 -- Shown tab-sized frames in the column off host's right edge, flush or floating, whichever add-on made them.
+-- Only ones that take the mouse: a tab is clicked, and a cursor ring passing by isn't one.
 local function TabsInColumn(frame, host, edge, scale)
 	local found = {}
 	local columnRight = edge + Kit.SIDE_TAB_SIZE * frame:GetEffectiveScale()
 	for _, parent in ipairs({ UIParent, host }) do
 		for _, child in ipairs({ parent:GetChildren() }) do
 			-- IsForbidden first: any other call on a frame the game locks away is an error.
-			if child ~= frame and not child:IsForbidden() and child:IsShown() and RankedAbove(child, frame) then
+			local shown = not child:IsForbidden() and child:IsShown()
+			-- Then issecretvalue: testing a secret boolean is an error too.
+			local secret = issecretvalue and issecretvalue(shown)
+			if not secret and shown and child ~= frame and child:IsMouseEnabled() and RankedAbove(child, frame) then
 				local left, top, width, height = ScreenBox(child)
 				if
 					left
@@ -2498,6 +2674,9 @@ function SideTab:Sync()
 	end
 	local appearing = not frame:IsShown()
 	local top = StackTop(frame, host)
+	if self.anchoredTo == host then
+		top = math.max(top, self.anchoredTop)
+	end
 	if self.anchoredTo ~= host or self.anchoredTop ~= top then
 		frame:ClearAllPoints()
 		frame:SetPoint("TOPLEFT", host, "TOPRIGHT", 0, -top)
@@ -2834,10 +3013,13 @@ end
     flyout's switches, "3 Off | 4 On" (Off count gray, bar white, On count
     green), then the arrow; its flyout holds the switches. Nothing is added when
     no feature is left after the gates. features defaults to ns.FEATURES.
+    extraRows is an optional function returning entries of the add-on's own (an
+    action, say), read each time the flyout is built: when it returns any, they
+    follow the switches after a spacer and a separator, and are never counted.
 ]]
 Kit.MORE_FEATURES = "moreFeatures"
 
-function Kit.MoreFeatures(entries, features)
+function Kit.MoreFeatures(entries, features, extraRows)
 	local list = Compact(features)
 	if #list == 0 then
 		return
@@ -2865,7 +3047,16 @@ function Kit.MoreFeatures(entries, features)
 		right = right,
 		submenu = Kit.MORE_FEATURES,
 		flyout = function()
-			return MoreFeaturesRows(features)
+			local rows = MoreFeaturesRows(features)
+			local extra = extraRows and extraRows() or {}
+			if #extra > 0 then
+				rows[#rows + 1] = { kind = "spacer" }
+				rows[#rows + 1] = { kind = "separator" }
+				for _, entry in ipairs(extra) do
+					rows[#rows + 1] = entry
+				end
+			end
+			return rows
 		end,
 	}
 end

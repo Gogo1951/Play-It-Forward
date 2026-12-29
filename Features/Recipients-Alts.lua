@@ -7,8 +7,7 @@ local Alts = ns.Alts
 	The player's own characters as a third source of recipients, ahead of the guild and /who in
 	Matcher:RankCandidates. Entries enter the same pools through MatchList:AddResults in the same
 	shape, flagged alt, which is what earns them their place in the ranking, the picker's Your Alts
-	section, the exemption from one parcel per run and from the gift cooldown, and their absence
-	from the Generosity tally.
+	section, and the exemption from one parcel per run and from the gift cooldown.
 
 	Each character records itself when it logs in, and again on every level up, in
 	ns.db.global.characters: the only way to know an alt's class and level while it is logged out.
@@ -426,7 +425,7 @@ end
 --[[
 	The chosen character in the shape Alts:Read gives, flagged disenchant so the window can say
 	why it holds a row nobody matched. alt, so it is exempt from one parcel per run and the gift
-	cooldown, and adds nothing to the Generosity totals, as mail to any of your characters is.
+	cooldown, as mail to any of your characters is.
 ]]
 function Alts:DisenchantRecipient()
 	local key, alt = self:Disenchanter()

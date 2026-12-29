@@ -112,32 +112,6 @@ function ns.GetTooltipLines(kind, id)
 end
 
 --------------------------------------------------------------------------------
--- Frame Templates
---------------------------------------------------------------------------------
-
---[[
-	The first of the given template names this client has, falling back to the last. Stock Blizzard
-	templates only: skinning add-ons restyle those and cannot touch a hand-rolled SetBackdrop.
-]]
-local function TemplateExists(name)
-	if not (C_XMLUtil and C_XMLUtil.GetTemplateInfo) then
-		return nil
-	end
-	local ok, info = pcall(C_XMLUtil.GetTemplateInfo, name)
-	return ok and info ~= nil
-end
-
-function ns.PickTemplate(...)
-	for i = 1, select("#", ...) do
-		local name = select(i, ...)
-		if name and TemplateExists(name) then
-			return name
-		end
-	end
-	return (select(select("#", ...), ...))
-end
-
---------------------------------------------------------------------------------
 -- ElvUI
 --------------------------------------------------------------------------------
 
@@ -373,10 +347,11 @@ end
 
 --[[
 	A realm as a name suffix writes it: no spaces or hyphens, so "Blade's Edge" is "Blade'sEdge"
-	and "Azjol-Nerub" is "AzjolNerub", as GetNormalizedRealmName gives them.
+	and "Azjol-Nerub" is "AzjolNerub", as GetNormalizedRealmName gives them. The spaces are named byte
+	by byte: %s can match half of a Cyrillic letter on some computers.
 ]]
 function ns.NormalizeRealm(realm)
-	return ((realm or ""):gsub("[%s%-]", ""))
+	return ((realm or ""):gsub("[ \t\r\n%-]", ""))
 end
 
 --[[
@@ -428,9 +403,10 @@ end
 	the guild roster qualifies them, so the raw strings differ for one person and only this
 	form matches them up.
 
-	AN IDENTITY, NEVER AN ADDRESS. What reaches SendMail is the name the client handed us,
-	kept verbatim wherever it is stored; a string assembled here was never given by any API.
-	Never filter or branch on the suffix either: every name in reach is mailable.
+	AN IDENTITY, NEVER AN ADDRESS. What reaches SendMail is the name the client handed us, with a
+	realm added only for a character on a connected realm, by Alts:Address and the guild roster's
+	Address; a string assembled here is never mailed to. Never filter or branch on the suffix
+	either: every name in reach is mailable.
 ]]
 function ns.QualifyPlayerName(name)
 	if not name or name == "" then
@@ -472,47 +448,9 @@ end
 -- Number Formatting
 --------------------------------------------------------------------------------
 
---[[
-	A whole number with thousands separators: 1234567 -> "1,234,567". Stateless, used by
-	Generosity:BlockLines, which the tooltip and the Badge of Generosity panel share. The tally counters
-	are integers, so the fractional part is dropped rather than rounded; a stray negative keeps its
-	sign.
-]]
-function ns.CommaNumber(n)
-	local number = tostring(math.floor(tonumber(n) or 0))
-	local sign = ""
-	if number:sub(1, 1) == "-" then
-		sign, number = "-", number:sub(2)
-	end
-	while true do
-		local replaced
-		number, replaced = number:gsub("^(%d+)(%d%d%d)", "%1,%2")
-		if replaced == 0 then
-			break
-		end
-	end
-	return sign .. number
-end
-
--- The same, under the name the Diagnostics framework copied from Magic Eraser calls.
-function ns:FormatCommaNumber(number)
-	return ns.CommaNumber(number)
-end
-
---[[
-	Copper as a gold/silver/copper string. GetCoinTextureString is the client's own formatter and
-	renders the coin icons; where it is absent -- the headless tests, an unexpectedly stripped
-	client -- fall back to a plain "Xg Ys Zc" so a money value always has something to show.
-]]
-function ns.MoneyString(copper)
-	copper = math.floor(tonumber(copper) or 0)
-	if GetCoinTextureString then
-		return GetCoinTextureString(copper)
-	end
-	local gold = math.floor(copper / 10000)
-	local silver = math.floor((copper % 10000) / 100)
-	local bronze = copper % 100
-	return ("%sg %ds %dc"):format(ns.CommaNumber(gold), silver, bronze)
+-- A counted sentence in the right number: one for exactly 1, many otherwise, filled with the count and the rest.
+function ns.CountText(count, one, many, ...)
+	return (count == 1 and one or many):format(count, ...)
 end
 
 --------------------------------------------------------------------------------
@@ -533,20 +471,4 @@ function ns.AtMailbox()
 		end
 	end
 	return ns.mailboxOpen == true
-end
-
---[[
-	In a rest area: a city or an inn. The Given Away broadcast and its tooltip block are both gated
-	on this, so no addon traffic goes out and no tooltip clutter appears while a player is in a raid,
-	a dungeon or a fight out in the world -- resting is the cheap, reliable proxy for "in town".
-
-	Absent the API this answers false rather than true: staying out of the way is the whole point of
-	the gate, and every target has IsResting, so the fallback is unreachable in practice.
-]]
-function ns.AtRest()
-	if not IsResting then
-		return false
-	end
-	local ok, resting = pcall(IsResting)
-	return (ok and resting) and true or false
 end

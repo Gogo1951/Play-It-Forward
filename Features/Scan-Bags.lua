@@ -183,16 +183,14 @@ end
 --[[
 	The hard filter for one bag slot, everything except reading stats. Local on purpose: a statless
 	gear record reaching the matcher reads as a parse failure, so Scanner:Classify is the way in.
+
+	The player's own rules come last, Never Give Away and then the level rule, so either reason
+	means the item would be offered without it. The window's Held back line counts on that.
 ]]
 local function FilterSlot(bag, slot)
 	local link = ns.GetItemLink(bag, slot)
 	if not link then
 		return nil, REJECT.EMPTY_SLOT
-	end
-
-	-- First, and before the cache check: an item the player took off the list is never offered.
-	if Bags:IsNeverGive(ns.GetInfoInstant(link)) then
-		return nil, REJECT.NEVER_GIVE
 	end
 
 	local slotInfo = ns.GetItemInfoC(bag, slot)
@@ -231,26 +229,29 @@ local function FilterSlot(bag, slot)
 		if (consumable.useLevel or 0) <= 0 then
 			return nil, REJECT.NO_USE_LEVEL
 		end
-		--[[
-			A gap of zero is the "All Consumables" stop, and it lifts the level rule outright
-			rather than tightening it to nothing: tested as a gap it would still demand the player
-			be at or above the item's own level, so a low character could never pass on the
-			high-level potions they have least use for. Every other stop reads "at least this far
-			past it", which is what the >= comparison below says.
-		]]
-		local gap = ns.db.profile.consumableLevelGap
-		if gap > 0 and (UnitLevel("player") or 1) - consumable.useLevel < gap then
-			return nil, REJECT.LEVEL_GAP
-		end
 		if isBound then
 			return nil, REJECT.SOULBOUND
 		end
 		--[[
 			"Requires Argent Dawn - Friendly": most recipients lack the standing, so the mail would
-			deliver food they can't eat. Checked last, as the one test that reads a tooltip.
+			deliver food they can't eat.
 		]]
 		if IsReputationLocked(itemID, link) then
 			return nil, REJECT.REPUTATION_LOCKED
+		end
+		if Bags:IsNeverGive(itemID) then
+			return nil, REJECT.NEVER_GIVE
+		end
+		--[[
+			A gap of zero is the "All Consumables" stop, and it lifts the level rule outright
+			rather than tightening it to nothing: tested as a gap it would still demand the player
+			be at or above the item's own level, so a low character could never pass on the
+			high-level potions they have least use for. Every other stop reads "at least this far
+			past it", so an item less than the gap past its level is held back.
+		]]
+		local gap = ns.db.profile.consumableLevelGap
+		if gap > 0 and (UnitLevel("player") or 1) - consumable.useLevel < gap then
+			return nil, REJECT.LEVEL_GAP
 		end
 		return {
 			kind = "consumable",
@@ -295,6 +296,9 @@ local function FilterSlot(bag, slot)
 	end
 	if isBound then
 		return nil, REJECT.SOULBOUND
+	end
+	if Bags:IsNeverGive(itemID) then
+		return nil, REJECT.NEVER_GIVE
 	end
 
 	return {
@@ -446,22 +450,28 @@ end
 -- Scans
 --------------------------------------------------------------------------------
 
+-- The giftable items, then how many bag slots each of the player's own rules alone held back, by reject code.
 function Scanner:Scan()
 	wipe(pendingItems)
 	local records = {}
-	EachSlot(function(_, _, record)
+	local counts = { [REJECT.LEVEL_GAP] = 0, [REJECT.KEEP_IN_BAGS] = 0, [REJECT.NEVER_GIVE] = 0 }
+	EachSlot(function(_, _, record, reason)
 		if record then
 			table.insert(records, record)
+		elseif counts[reason] then
+			counts[reason] = counts[reason] + 1
 		end
 	end)
 	local held = HeldBack(records)
 	local items = {}
 	for _, record in ipairs(records) do
-		if not held[record.uid] then
+		if held[record.uid] then
+			counts[REJECT.KEEP_IN_BAGS] = counts[REJECT.KEEP_IN_BAGS] + 1
+		else
 			table.insert(items, record)
 		end
 	end
-	return items
+	return items, counts
 end
 
 --[[
