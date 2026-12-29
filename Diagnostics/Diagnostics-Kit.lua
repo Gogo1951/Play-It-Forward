@@ -60,7 +60,8 @@ local ADDON_NAME, ns = ...
       ns.DIAGNOSTIC_SAVED_SUMMARIES { [key] = "noun" }: data the add-on fills
                                     in itself. Saved Variables prints a table
                                     under that key, at any depth, as
-                                    key = <N noun>.
+                                    key = <N noun>. A profile's own name never
+                                    counts as a key: a player types those.
 
     Every one is optional but ns.DIAGNOSTIC_REPORTS_OWN.settings, which holds
     at least the add-on's context probe. The kit hands the manifests what a
@@ -880,7 +881,8 @@ do
 		return (tostring(value):gsub("|", "||"))
 	end
 
-	local function DumpTable(value, indent, depth, lines)
+	-- isProfiles: value is the top-level profiles table, whose keys are names a player typed, so none is summarized.
+	local function DumpTable(value, indent, depth, lines, isProfiles)
 		if depth > MAX_DEPTH then
 			lines[#lines + 1] = indent .. "<max depth>"
 			return
@@ -895,12 +897,12 @@ do
 		local summaries = ns.DIAGNOSTIC_SAVED_SUMMARIES or {}
 		for _, key in ipairs(keys) do
 			local entry = value[key]
-			if type(entry) == "table" and summaries[key] then
+			if type(entry) == "table" and summaries[key] and not isProfiles then
 				lines[#lines + 1] =
 					string.format("%s%s = <%d %s>", indent, Escaped(key), CountKeys(entry), summaries[key])
 			elseif type(entry) == "table" then
 				lines[#lines + 1] = indent .. Escaped(key) .. " = {"
-				DumpTable(entry, indent .. "    ", depth + 1, lines)
+				DumpTable(entry, indent .. "    ", depth + 1, lines, depth == 1 and key == "profiles")
 				lines[#lines + 1] = indent .. "}"
 			else
 				lines[#lines + 1] = indent .. Escaped(key) .. " = " .. Escaped(entry)
