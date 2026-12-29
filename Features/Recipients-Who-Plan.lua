@@ -341,7 +341,8 @@ end
 	  3  one query per wanted class, no zones, for a class the capped answer crowded out
 
 	Ahead of all three, one g-"Name" query per guild added by name on My Guilds, spanning every
-	band (Guild:SearchNames).
+	band (Guild:SearchNames). With Send to Strangers off (Matcher:SendsToStrangers) those are the
+	whole plan, which is empty when no guild was added by name.
 
 	TARGETED skips the coalescing and the bare stage, and asks each class in its zones before
 	asking for it anywhere: Rescan for Better Match exists to ask for the classes it names,
@@ -356,13 +357,14 @@ function Who:Plan(groups, targeted)
 	Who:CancelPending()
 	Who.targeted = targeted and true or false
 
+	local strangers = ns.Matcher:SendsToStrangers()
 	if targeted then
-		return TargetedPlan(groups)
+		return TargetedPlan(strangers and groups or {})
 	end
 	groups = Coalesce(groups)
 
 	local zoned, widened, bare = {}, {}, {}
-	for _, group in ipairs(groups or {}) do
+	for _, group in ipairs(strangers and groups or {}) do
 		local lo = math.max(1, group.lo or 1)
 		local hi = math.max(lo, group.hi or lo)
 		local classes = group.classes or {}

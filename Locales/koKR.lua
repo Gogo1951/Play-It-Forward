@@ -20,10 +20,10 @@ L["CHAT_OPTIONS_IN_COMBAT"] = "안전을 위해 전투 중에는 설정 창을 �
 --------------------------------------------------------------------------------
 
 --[[
-	Captions on the window's Gear and Consumables ticks, the twins of the What to Give Away page's
-	Enable Gear Gifts and Enable Consumable Gifts. Shorter than the panel's labels because the bar is
-	narrow; the tooltips, the kind ticks and the dropdown values are the panel's own strings, so a
-	setting is never explained two ways.
+	Captions on the window's Gear and Consumables checkboxes, the twins of the What to Give Away
+	page's Enable Gear Gifts and Enable Consumable Gifts. Shorter than the panel's labels because the
+	bar is narrow; the tooltips, the kind checkboxes and the dropdown values are the panel's own
+	strings, so a setting is never explained two ways.
 ]]
 L["WINDOW_GEAR_LABEL"] = "장비"
 L["WINDOW_CONSUMABLES_LABEL"] = "소모품"
@@ -62,7 +62,7 @@ L["WHO_BLOCKED"] =
 L["REOPEN_MENU_OPEN"] = "나눠 주기 창 열기"
 L["REOPEN_MENU_CLOSE"] = "나눠 주기 창 닫기"
 L["REOPEN_MENU_OPTIONS"] = "%s 설정"
--- The row that puts the window back beside the mail frame at its first size.
+-- The row that puts the window back beside the mail frame.
 L["REOPEN_MENU_RESET_POSITION"] = "창 위치 초기화"
 
 -- In the list while it is empty.
@@ -70,14 +70,31 @@ L["WINDOW_EMPTY"] = "더 이상 나눠 줄 것이 없습니다."
 L["WINDOW_EMPTY_HINT"] = "더 보려면 위의 설정을 바꾸세요."
 
 --[[
-	The line above the two buttons: always the next step. One line 624 points wide, cut short
-	rather than wrapped, so keep translations about this long.
+	The last line of the list: what the player's own rules kept off it, such as "Held back 3 by
+	Level Rule, 1 by Keep in Bags." %s is the reasons below, comma-separated.
 ]]
+L["HELD_BACK"] = "%s 제외됨."
+-- TRANSLATORS: %d is a count of items, %s the rule's name as the options page writes it.
+L["HELD_BACK_REASON"] = "%d개 (%s)"
+
+--[[
+	The line left of the two buttons: always the next step. It wraps to a second line, about 330
+	points wide, so keep translations about this long.
+
+	A key ending in _ONE is the same string for a count of exactly 1, here and below. A language that
+	words both alike repeats the text.
+]]
+L["STATUS_START_ONE"] = "받을 사람 찾기를 눌러 아이템 %d개를 받을 플레이어를 찾으세요."
 L["STATUS_START"] = "받을 사람 찾기를 눌러 아이템 %d개를 받을 플레이어를 찾으세요."
+L["STATUS_MORE_ONE"] = "검색 %d회 더 예정. 받을 사람 찾기를 눌러 계속 찾으세요."
 L["STATUS_MORE"] = "검색 %d회 더 예정. 받을 사람 찾기를 눌러 계속 찾으세요."
+L["STATUS_DONE_ONE"] =
+	"검색 완료. 아이템 %d개는 레벨 범위에 받을 사람이 없습니다. 나중에 다시 시도하세요."
 L["STATUS_DONE"] =
-	"검색 완료. 아이템 %d개는 아직 받을 사람이 없습니다. 나중에 다시 시도하세요."
+	"검색 완료. 아이템 %d개는 레벨 범위에 받을 사람이 없습니다. 나중에 다시 시도하세요."
+L["STATUS_READY_ONE"] = "나눠 주기를 눌러 아이템 %d개를 보내세요."
 L["STATUS_READY"] = "나눠 주기를 눌러 아이템 %d개를 보내세요."
+L["STATUS_AWAY_ONE"] = "아이템 %d개를 보내려면 우편함을 여세요."
 L["STATUS_AWAY"] = "아이템 %d개를 보내려면 우편함을 여세요."
 L["STATUS_SENDING"] = "%d/%d 보내는 중. 각 확인 창에서 수락을 클릭하세요."
 -- Only Kept gear is left and Disenchant is off: the one switch that sends it anywhere.
@@ -111,16 +128,9 @@ L["PICKER_NONE_KEPT"] =
 	The note on a name's right in the recipient list, gray, no brackets. KEPT SHORT: it shares
 	the row with a cross-realm name and a level. Notes are information, never gates.
 ]]
-L["PICKER_TAG_HAS_ONE"] = "보유 중"
-L["PICKER_TAG_REFUSED"] = "거절함"
-L["PICKER_TAG_RECENT"] = "최근"
--- What each note means, on hovering the name it sits beside.
-L["PICKER_NOTE_HAS_ONE_DESCRIPTION"] =
-	"이미 다른 줄에 배정되어 있습니다. 직접 고른 쪽이 우선이며, 직접 정하지 않은 줄은 다른 사람을 찾습니다."
-L["PICKER_NOTE_REFUSED_DESCRIPTION"] =
-	"이번 접속 중에 이 플레이어에게 보낸 우편이 반송되었습니다. 그래도 다시 시도할 수 있습니다."
-L["PICKER_NOTE_RECENT_DESCRIPTION"] =
-	"이번 접속 중에 이미 선물을 받았습니다. 레벨이 오르면 다시 우선 대상이 됩니다."
+L["PICKER_TAG_HAS_ONE"] = "받을 예정"
+L["PICKER_TAG_REFUSED"] = "우편 반송됨"
+L["PICKER_TAG_RECENT"] = "이미 받음"
 --[[
 	Near the foot of the list, under its line: a /who aimed at the classes the verdict says
 	this item is for, their own bands first and the fallbacks a press behind them.
@@ -130,12 +140,11 @@ L["PICKER_FIND_FOR_ITEM"] = "더 나은 받을 사람 다시 찾기"
 L["PICKER_SECTION_ALTS"] = "내 부캐"
 L["PICKER_SECTION_GUILD"] = "내 길드"
 L["PICKER_SECTION_STRANGERS"] = "낯선 사람"
--- TRANSLATORS: %s is the enchanter's name, class-colored.
-L["PICKER_DISENCHANT_DESCRIPTION"] = "마력 추출을 위해 이 아이템을 %s에게 보냅니다."
-L["PICKER_DISENCHANT_NONE_DESCRIPTION"] =
-	"창 위쪽에서 마력 추출을 체크하고, 마력 추출할 아이템을 받을 내 캐릭터를 하나 고르세요."
+-- On the right of the list's Disenchant entry, where the enchanter's name goes, while none is picked.
+L["PICKER_DISENCHANT_NONE"] = "선택한 캐릭터 없음"
 
 -- The recipient list's opening lines, above the names. Each is a full sentence with a period.
+L["TOOLTIP_RECIPIENT_CANDIDATES_ONE"] = "후보 %d명, 레벨 %d-%d."
 L["TOOLTIP_RECIPIENT_CANDIDATES"] = "후보 %d명, 레벨 %d-%d."
 -- TRANSLATORS: %s is one to three class names, comma-separated, each from the game itself.
 L["TOOLTIP_RECIPIENT_BEST_FIT"] = "%s에게 가장 잘 맞습니다."
@@ -149,12 +158,12 @@ L["TOOLTIP_RECIPIENT_KEPT"] = "원하는 직업이 없어 가방에 남겨 둡�
 -- Opens the list on a Kept row going to your enchanter; a row sent there by hand keeps its count instead. %s is that character's name.
 L["TOOLTIP_RECIPIENT_DISENCHANT"] = "아무도 쓸 수 없어 마력 추출을 위해 %s에게 보냅니다."
 
--- The row's tick box. Every row starts ticked; unticking keeps the item, and stays unticked.
+-- The row's checkbox. Every row starts checked; unchecking keeps the item, and stays unchecked.
 L["TOOLTIP_CHECK_TITLE"] = "선물하기"
 L["TOOLTIP_CHECK_SEND"] = "나눠 주기를 누르면 보냅니다. 보관하려면 체크를 해제하세요."
 L["TOOLTIP_CHECK_WAITING"] =
 	"검색으로 누군가를 찾는 즉시 배정됩니다. 보관하려면 체크를 해제하세요."
--- On the dimmed tick of a row Distribute can never mail as it stands.
+-- On the dimmed checkbox of a row Distribute can never mail as it stands.
 L["TOOLTIP_CHECK_PICK"] = "보내려면 목록에서 받을 사람을 고르세요."
 L["TOOLTIP_CHECK_UNREADABLE"] = "능력치를 읽을 수 있을 때까지 보낼 수 없습니다."
 
@@ -171,16 +180,18 @@ L["TOOLTIP_CHECK_UNREADABLE"] = "능력치를 읽을 수 있을 때까지 보낼
 	THE ACTION NAMES A BUTTON, SPELLED OUT. Nothing ties these mentions to the BUTTON_* keys above,
 	so renaming a button here leaves the messages telling the player to press something that is no
 	longer on screen. Change BUTTON_FIND_RECIPIENTS or BUTTON_DISTRIBUTE and read this block through,
-	along with WHO_WAIT, WHO_BLOCKED, STATUS_START, STATUS_MORE, STATUS_READY, PICKER_NONE_IN_RANGE
-	and TOOLTIP_CHECK_SEND above and OPTIONS_GUILD_ADD_DESCRIPTION and OPTIONS_GUILD_ADDED below,
-	which name those buttons too. PICKER_NONE_KEPT names PICKER_FIND_FOR_ITEM the same way.
+	along with WHO_WAIT, WHO_BLOCKED, STATUS_START, STATUS_MORE and STATUS_READY with their _ONE
+	forms, PICKER_NONE_IN_RANGE and TOOLTIP_CHECK_SEND above and
+	OPTIONS_SEND_TO_STRANGERS_DESCRIPTION, OPTIONS_GUILD_ADD_DESCRIPTION and OPTIONS_GUILD_ADDED
+	below, which name those buttons too. PICKER_NONE_KEPT names PICKER_FIND_FOR_ITEM the same way.
 ]]
 L["MAIL_STILL_SENDING"] = "아직 보내는 중입니다. 잠깐만 기다려 주세요."
 L["MAIL_NOTHING_TO_DISTRIBUTE"] = "나눠 줄 것이 없습니다."
+L["MAIL_DISTRIBUTING_ONE"] = "아이템 %d개를 보내려면 각 확인 창에서 수락을 클릭하세요."
 L["MAIL_DISTRIBUTING"] = "아이템 %d개를 보내려면 각 확인 창에서 수락을 클릭하세요."
 L["MAIL_ITEM_MOVED"] =
 	"다시 검사하려면 받을 사람 찾기를 누르세요. 가방에서 %s의 위치가 바뀌었습니다."
--- Named rather than dropped quietly: a silent skip looks like the row was never ticked.
+-- Named rather than dropped quietly: a silent skip looks like the row was never checked.
 L["MAIL_ALREADY_HAS_ONE"] = "%s의 받는 사람을 다시 고르세요. %s 님이 이미 하나 받습니다."
 L["MAIL_NOT_AT_MAILBOX"] = "나머지를 보내려면 우편함으로 돌아가 나눠 주기를 누르세요."
 L["MAIL_MAILBOX_CLOSED"] =
@@ -250,10 +261,8 @@ L["OPTIONS_FEATURES_HEADER"] = "기능"
 -- The root panel's Features switches name each feature; each feature's own page switches it with Enable.
 L["OPTIONS_FEATURE_GEAR"] = "장비 선물"
 L["OPTIONS_FEATURE_CONSUMABLES"] = "소모품 선물"
-L["OPTIONS_FEATURE_SHARE"] = "휘장 공유"
 L["OPTIONS_ENABLE_GEAR"] = "장비 선물 사용"
 L["OPTIONS_ENABLE_CONSUMABLES"] = "소모품 선물 사용"
-L["OPTIONS_ENABLE_SHARE"] = "휘장 공유 사용"
 
 L["OPTIONS_COMMANDS_HEADER"] = "/명령어"
 L["OPTIONS_COMMAND"] = "/pif"
@@ -315,7 +324,7 @@ L["OPTIONS_KEEP_IN_BAGS_DESCRIPTION"] =
 --[[
 	Kept gear mailed to one of your own characters instead of staying in your bags: one toggle with
 	the enchanter beside it, no header, and the explanation in the tooltip. Gear only, consumables do
-	not disenchant, so the label says Gear. The window's Disenchant tick shares the description. The
+	not disenchant, so the label says Gear. The window's Disenchant checkbox shares the description. The
 	dropdown lists every character on this realm or a connected one, on this faction, that has
 	logged in with the add-on.
 ]]
@@ -359,6 +368,9 @@ L["OPTIONS_PRIORITIZE_GUILDS_DESCRIPTION"] =
 L["OPTIONS_STRANGERS_HEADER"] = "낯선 사람을 검색할 때"
 L["OPTIONS_STRANGERS_DESCRIPTION"] =
 	"/who로 찾은 플레이어끼리 비교하는 방식입니다. 똑같이 잘 맞는 후보 중에서는 레벨업 중이라 실제로 쓸 가능성이 가장 높은 사람에게 장비가 먼저 갑니다."
+L["OPTIONS_SEND_TO_STRANGERS"] = "낯선 사람에게 보내기"
+L["OPTIONS_SEND_TO_STRANGERS_DESCRIPTION"] =
+	"아이템이 어떤 부캐나 길드원에게도 맞지 않으면 /who로 레벨업 중인 플레이어를 찾습니다. 체크를 해제하면 내 캐릭터와 길드원에게만 아이템을 제공하며, 받을 사람 찾기는 이름으로 추가한 길드만 찾습니다."
 L["OPTIONS_PRIORITIZE_LEVELING_ZONES"] = "적정 레벨 지역의 낯선 사람 우선"
 L["OPTIONS_PRIORITIZE_LEVELING_ZONES_DESCRIPTION"] =
 	"도시에 있는 플레이어보다 자기 레벨에 맞는 지역에서 퀘스트 중인 플레이어에게 먼저 장비를 제공합니다. 이렇게 퀘스트 중인 플레이어가 여러분의 호의를 가장 반길 가능성이 높습니다."
@@ -428,7 +440,7 @@ L["OPTIONS_ALTS_INTRO"] =
 	"내 캐릭터 목록입니다. 각 캐릭터는 Play It Forward를 사용해 접속하면 추가됩니다. 왼쪽에서 캐릭터를 골라 우편을 받을지, 어떤 전문화용 장비를 받을지 정하세요."
 L["OPTIONS_SEND_TO_ALTS"] = "부캐에게 보내기"
 L["OPTIONS_SEND_TO_ALTS_DESCRIPTION"] =
-	"길드와 낯선 사람보다 먼저 내 캐릭터에게 보내되, 그 직업에 가장 잘 맞는 아이템만 보냅니다. 이 서버나 연합 서버에서, 이 진영으로 Play It Forward를 사용해 접속한 적이 있는 캐릭터가 대상입니다. 부캐에게 보낸 우편은 베풂의 휘장 합계에 포함되지 않습니다."
+	"길드와 낯선 사람보다 먼저 내 캐릭터에게 보내되, 그 직업에 가장 잘 맞는 아이템만 보냅니다. 이 서버나 연합 서버에서, 이 진영으로 Play It Forward를 사용해 접속한 적이 있는 캐릭터가 대상입니다."
 -- In each character's pane while Send to Alts is off.
 L["OPTIONS_ALTS_OFF"] = "어떤 캐릭터가 우편을 받을지 고르려면 부캐에게 보내기를 켜세요."
 L["OPTIONS_ALTS_EMPTY"] =
@@ -502,6 +514,7 @@ L["OPTIONS_GUILD_MEMBER_INCLUDE"] = "포함"
 L["OPTIONS_GUILD_MEMBER_INCLUDE_DESCRIPTION"] =
 	"이 길드원에게 장비를 보냅니다. 길드 은행 캐릭터나 전문 기술용 부캐라면 체크를 해제하세요. 그러면 아무것도 제공하지 않습니다."
 -- TRANSLATORS: %d is a count of guild members, the first %s when the roster was saved ("today", "3 days ago"), the second a character's name.
+L["OPTIONS_GUILD_STATUS_ONE"] = "활동 길드원 %d명, %s %s 님이 저장함."
 L["OPTIONS_GUILD_STATUS"] = "활동 길드원 %d명, %s %s 님이 저장함."
 L["OPTIONS_GUILD_SAVED_TODAY"] = "오늘"
 L["OPTIONS_GUILD_SAVED_YESTERDAY"] = "어제"
@@ -521,38 +534,21 @@ L["OPTIONS_MAIL_SUBJECT"] = "제목"
 L["OPTIONS_MAIL_BODY"] = "본문"
 L["OPTIONS_MAIL_YOURS"] = "내 메시지"
 L["OPTIONS_MAIL_PREVIEW"] = "받는 사람에게 보이는 내용"
+-- TRANSLATORS: the first %s is {name}, the second {item}, typed the same in every language, so keep their order. Two short lines at most.
+L["OPTIONS_MAIL_TOKENS"] = "%s 자리에 받는 사람 이름이, %s 자리에 선물 이름이 들어갑니다."
 L["OPTIONS_MAIL_COUNT_SUBJECT"] = "제목 %d/%d"
 L["OPTIONS_MAIL_COUNT_BODY"] = "본문 %d/%d"
+L["OPTIONS_GUILD_LETTER"] = "길드원에게 보내는 편지"
+L["OPTIONS_GUILD_LETTER_DESCRIPTION"] =
+	"길드원이 선물과 함께 받는 편지입니다. 없음을 고르면 내 캐릭터에게 보낼 때처럼 아이템만 보냅니다."
+-- The three choices. The description above names the last one.
+L["OPTIONS_GUILD_LETTER_SAME"] = "모두와 같게"
+L["OPTIONS_GUILD_LETTER_OWN"] = "길드원 전용"
+L["OPTIONS_GUILD_LETTER_NONE"] = "없음"
 L["OPTIONS_MAIL_RESET_DESCRIPTION"] = "기본 제목과 본문으로 돌아갑니다."
 -- The Reset row's caption and its confirm.
 L["OPTIONS_MAIL_RESET_CAPTION"] = "우편 메시지"
 L["OPTIONS_MAIL_RESET_CONFIRM"] = "기본 제목과 본문으로 돌아갈까요?"
-
---------------------------------------------------------------------------------
--- Options: Badge of Generosity Panel
---------------------------------------------------------------------------------
-
---[[
-	ONE KEY FOR THE PAGE AND THE BADGE: the page's name in the options list and the heading over the
-	totals on player tooltips. The tooltip draws the Short Name on the heading's right, so it never
-	carries the name itself.
-]]
-L["BADGE_OF_GENEROSITY"] = "베풂의 휘장"
-L["OPTIONS_GENEROSITY_DESCRIPTION"] =
-	"계정의 모든 캐릭터를 합친 나눔 합계입니다. 도시와 여관에서 내 플레이어 툴팁에 표시되어, 다른 Play It Forward 사용자가 나에게 마우스를 올리면 볼 수 있고 나도 그들의 합계를 볼 수 있습니다. 던전, 공격대, 바깥 세상에서는 숨겨집니다."
-
---[[
-	Account-wide giving tally, read-only here. Item Levels counts equippable gear only. The unit
-	tooltip reuses the four labels, so the two surfaces never disagree.
-]]
-L["OPTIONS_GENEROSITY_GIFTS"] = "선물"
-L["OPTIONS_GENEROSITY_ITEMS"] = "아이템"
-L["OPTIONS_GENEROSITY_ITEM_LEVELS"] = "아이템 레벨"
-L["OPTIONS_GENEROSITY_VALUE"] = "골드 가치"
-
--- Sharing the tally with nearby players.
-L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
-	"도시와 여관에서 근처 플레이어가 내 툴팁에서 합계를 볼 수 있습니다. 끄면 공유가 멈추지만 다른 사람의 합계는 계속 보이며, 내 합계는 어느 쪽이든 계속 집계됩니다."
 
 --------------------------------------------------------------------------------
 -- Options: Feedback & Support Panel

@@ -53,11 +53,27 @@ local function PullAlts()
 end
 
 --[[
+	Whether the search has started since the window opened, for the status line: before it has, the
+	line says which button comes first. Set when a query goes out, or by a press with none to send
+	(Send to Strangers off and no guild added by name). Cleared with the plan when the window closes.
+]]
+local searched = false
+
+function UI:HasSearched()
+	return searched
+end
+
+--[[
 	Whether Find Recipients has been pressed since the window opened. Until it has, nothing is
 	matched: the roster found earlier in the session is kept, but a list opened on yesterday's
 	pairings reads as a search that already happened. Cleared when the window closes.
 ]]
 local matching = false
+
+-- For the Mailbox diagnostics report.
+function UI:IsMatching()
+	return matching
+end
 
 -- SendWho only fires from a real button press, so this is a stepper: one press, one query.
 function UI:FindRecipients()
@@ -91,18 +107,10 @@ function UI:FindRecipients()
 		return
 	end
 
-	ns.Who:Plan(bands)
+	if ns.Who:Plan(bands) == 0 then
+		searched = true
+	end
 	self:Step()
-end
-
---[[
-	Whether a query has gone out since the window opened, for the status line: before one, it says
-	which button comes first. Cleared with the plan when the window closes.
-]]
-local searched = false
-
-function UI:HasSearched()
-	return searched
 end
 
 function UI:Step()
@@ -166,7 +174,7 @@ end
 	picker click, which is the hardware event SendWho demands.
 ]]
 function UI:FindRecipientsForItem(item)
-	if not self:RescanCanHelp(item) then
+	if not self:OffersRescan(item) then
 		return
 	end
 	--[[
@@ -241,7 +249,6 @@ end
 function UI:Distribute()
 	Picker:Close()
 	local jobs = {}
-	local body = ns.Distributor:BuildBody()
 
 	--[[
 		One mail per person per run, enforced rather than merely intended: MatchList:Assign already
@@ -259,6 +266,16 @@ function UI:Distribute()
 				if not exempt then
 					claimed[who] = true
 				end
+				--[[
+					No copy to your own alts. A letter with text stays in the mailbox after its item is
+					taken, so every item sent with a note leaves one more letter to delete by hand. With
+					no body the letter clears itself once emptied, and the subject is left to the item
+					name the client writes on attach. Anyone else's is built for them and their item, and
+					a guildmate's is no copy either while Letter to Guildmates is None.
+				]]
+				local gift = not item.recipient.alt
+						and { name = who, item = item.link, guild = item.recipient.guild and true or false }
+					or nil
 				table.insert(jobs, {
 					bag = item.bag,
 					slot = item.slot,
@@ -267,16 +284,10 @@ function UI:Distribute()
 					recipient = who,
 					level = item.recipient.level,
 					class = item.recipient.class,
-					-- Your own alt: no Generosity credit for mailing yourself.
+					-- Your own alt: forgotten if the server refuses mail for it.
 					alt = item.recipient.alt,
-					--[[
-						No copy to your own alts. A letter with text stays in the mailbox after
-						its item is taken, so every item sent with a note leaves one more letter
-						to delete by hand. With no body the letter clears itself once emptied, and
-						the subject is left to the item name the client writes on attach.
-					]]
-					subject = (not item.recipient.alt) and ns.Distributor:BuildSubject() or nil,
-					body = (not item.recipient.alt) and body or nil,
+					subject = gift and ns.Distributor:BuildSubject(gift) or nil,
+					body = gift and ns.Distributor:BuildBody(gift) or nil,
 				})
 			end
 		end
@@ -517,20 +528,17 @@ ns.On("MAIL_CLOSED", OnMailClosed)
 ]]
 local returnedSaid = {}
 
-local function IsGiftSubject(subject)
-	return subject == ns.Distributor:BuildSubject() or subject == L["MAIL_SUBJECT"]
-end
-
 local function OnMailInboxUpdate()
 	if not ns.AtMailbox() then
 		return
 	end
 	for index = 1, (GetInboxNumItems()) do
 		local _, _, sender, subject, _, _, _, hasItem, _, wasReturned = GetInboxHeaderInfo(index)
-		if wasReturned and hasItem and sender and subject and IsGiftSubject(subject) then
+		if wasReturned and hasItem and sender and subject then
+			-- Read before the subject is judged: the player's subject may name the item.
 			local link = GetInboxItemLink(index, 1)
 			local key = sender .. "\0" .. tostring(link)
-			if link and not returnedSaid[key] then
+			if link and not returnedSaid[key] and ns.Distributor:IsGiftSubject(subject, sender, link) then
 				returnedSaid[key] = true
 				ns:PrintMessage(L["MAIL_RETURNED"]:format(link, Ambiguate(sender, "short")))
 			end

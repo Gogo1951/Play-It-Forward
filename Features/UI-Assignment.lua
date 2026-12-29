@@ -15,8 +15,9 @@ local Picker = ns.Picker
 
 --[[
 	Split from opening the picker so Tests/Manual-Assignment.lua can read the options without a
-	frame. Nobody is hidden and nobody is gated: the notes beside a name ("has one", "refused",
-	"recent") are information for the player's judgment, and every candidate can be picked.
+	frame. Nobody is hidden and nobody is gated: the notes beside a name ("Getting One", "Mail
+	Bounced", "Already Got One") are information for the player's judgment, and every candidate can
+	be picked. The list explains itself in its own words: no entry has a tooltip.
 
 	The names are grouped under Your Alts, Your Guild and Strangers and indented beneath each
 	heading, an empty group left out. Your alts read alphabetically: they are your own
@@ -44,7 +45,8 @@ end
 --[[
 	The Disenchant entry. Any gear row, not only a Kept one: whether a green is worth more as
 	dust than as somebody's upgrade is the player's call. Consumables never disenchant, so they
-	get none. With no enchanter picked it still shows, disabled, saying where one is picked.
+	get none. Its right names the enchanter it goes to; with none picked it still shows, disabled,
+	and says so there.
 ]]
 local function DisenchantOption(item)
 	if item.kind ~= "gear" then
@@ -55,7 +57,8 @@ local function DisenchantOption(item)
 		return {
 			kind = "choice",
 			text = UI.DISENCHANT_ICON .. " " .. ns.DisenchantName(),
-			tooltip = L["PICKER_DISENCHANT_NONE_DESCRIPTION"],
+			right = L["PICKER_DISENCHANT_NONE"],
+			rightColor = "MUTED",
 			disabled = true,
 			selected = false,
 		}
@@ -63,7 +66,7 @@ local function DisenchantOption(item)
 	return {
 		kind = "choice",
 		text = UI.DISENCHANT_ICON .. " " .. ns.DisenchantName(),
-		tooltip = L["PICKER_DISENCHANT_DESCRIPTION"]:format(ns.ColorName(enchanter.name, enchanter.class)),
+		right = ns.ColorName(enchanter.name, enchanter.class),
 		pick = enchanter,
 		selected = (item.recipient and item.recipient.disenchant) and true or false,
 	}
@@ -72,7 +75,7 @@ end
 --[[
 	Whether a targeted search could put a stranger on this row: Matcher:RankCandidates places
 	strangers only from admitted classes, and an unreadable item admits nobody whatever it lists
-	as eligible. Shared with UI:FindRecipientsForItem, so the entry and the press cannot disagree.
+	as eligible.
 ]]
 function UI:RescanCanHelp(item)
 	if item.state == ns.Matcher.UNREADABLE then
@@ -80,6 +83,15 @@ function UI:RescanCanHelp(item)
 	end
 	local verdict = item.verdict or ns.Matcher:VerdictFor(item)
 	return #((verdict and verdict.admitted) or {}) > 0
+end
+
+--[[
+	Whether Rescan for Better Match is offered: a targeted search only ever finds strangers, so it
+	goes with the Send to Strangers switch too. Shared with UI:FindRecipientsForItem, so the entry
+	and the press cannot disagree.
+]]
+function UI:OffersRescan(item)
+	return ns.Matcher:SendsToStrangers() and self:RescanCanHelp(item)
 end
 
 -- A shortlist, never the whole field: past three names the line stops saying who it is for.
@@ -155,7 +167,13 @@ function UI:PickerHeader(item)
 		return { L["TOOLTIP_RECIPIENT_KEPT"] }
 	end
 	local lines = {
-		L["TOOLTIP_RECIPIENT_CANDIDATES"]:format(#self:Candidates(item), item.bandLo or 0, item.bandHi or 0),
+		ns.CountText(
+			#self:Candidates(item),
+			L["TOOLTIP_RECIPIENT_CANDIDATES_ONE"],
+			L["TOOLTIP_RECIPIENT_CANDIDATES"],
+			item.bandLo or 0,
+			item.bandHi or 0
+		),
 	}
 	local bestFit = self:BestFitLine(item)
 	if bestFit then
@@ -175,7 +193,7 @@ local function EmptyLine(item)
 		return nil
 	end
 	if item.state == ns.Matcher.LEFTOVER then
-		return UI:RescanCanHelp(item) and L["PICKER_NONE_KEPT"] or nil
+		return UI:OffersRescan(item) and L["PICKER_NONE_KEPT"] or nil
 	end
 	return L["PICKER_NONE_IN_RANGE"]
 end
@@ -247,9 +265,9 @@ function UI:PickerOptions(item)
 
 	--[[
 		Rescan for Better Match, a targeted search for this one item. Left out where it cannot
-		help (UI:RescanCanHelp), since the press would spend a /who on names nobody could pick.
+		help (UI:OffersRescan), since the press would spend a /who on names nobody could pick.
 	]]
-	if self:RescanCanHelp(item) then
+	if self:OffersRescan(item) then
 		table.insert(options, {
 			kind = "action",
 			text = L["PICKER_FIND_FOR_ITEM"],
@@ -267,11 +285,11 @@ function UI:PickerOptions(item)
 	return options
 end
 
--- The short note on a name's right, gray, and what hovering it says.
+-- The short note on a name's right, gray.
 local NOTES = {
-	refused = { tag = "PICKER_TAG_REFUSED", description = "PICKER_NOTE_REFUSED_DESCRIPTION" },
-	held = { tag = "PICKER_TAG_HAS_ONE", description = "PICKER_NOTE_HAS_ONE_DESCRIPTION" },
-	recent = { tag = "PICKER_TAG_RECENT", description = "PICKER_NOTE_RECENT_DESCRIPTION" },
+	refused = "PICKER_TAG_REFUSED",
+	held = "PICKER_TAG_HAS_ONE",
+	recent = "PICKER_TAG_RECENT",
 }
 
 -- One name in the picker: class-colored, its level, and on its right the note that applies to it, if any.
@@ -294,14 +312,13 @@ function UI:AddCandidateOption(options, item, person)
 	--[[
 		No class word: the name is already class-colored, and the color says it. Every name is a
 		choice, so each keeps the check's room on the left and the names line up, noted or not. The
-		note sits on the right, gray, except on the picked name; its tooltip still says what it means.
+		note sits on the right, gray, except on the picked name.
 	]]
 	table.insert(options, {
 		kind = "choice",
 		text = ("%s " .. GetColor("MUTED") .. "(%d)|r"):format(ns.ColorName(person.name, person.class), person.level),
-		right = (note and not selected) and L[note.tag] or nil,
+		right = (note and not selected) and L[note] or nil,
 		rightColor = "MUTED",
-		tooltip = note and L[note.description],
 		pick = person,
 		indent = true,
 		selected = selected,

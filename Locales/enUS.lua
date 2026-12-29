@@ -20,10 +20,10 @@ L["CHAT_OPTIONS_IN_COMBAT"] = "As a safety precaution, the Options Interface can
 --------------------------------------------------------------------------------
 
 --[[
-	Captions on the window's Gear and Consumables ticks, the twins of the What to Give Away page's
-	Enable Gear Gifts and Enable Consumable Gifts. Shorter than the panel's labels because the bar is
-	narrow; the tooltips, the kind ticks and the dropdown values are the panel's own strings, so a
-	setting is never explained two ways.
+	Captions on the window's Gear and Consumables checkboxes, the twins of the What to Give Away
+	page's Enable Gear Gifts and Enable Consumable Gifts. Shorter than the panel's labels because the
+	bar is narrow; the tooltips, the kind checkboxes and the dropdown values are the panel's own
+	strings, so a setting is never explained two ways.
 ]]
 L["WINDOW_GEAR_LABEL"] = "Gear"
 L["WINDOW_CONSUMABLES_LABEL"] = "Consumables"
@@ -61,7 +61,7 @@ L["WHO_BLOCKED"] =
 L["REOPEN_MENU_OPEN"] = "Open Distribution Window"
 L["REOPEN_MENU_CLOSE"] = "Close Distribution Window"
 L["REOPEN_MENU_OPTIONS"] = "%s Options"
--- The row that puts the window back beside the mail frame at its first size.
+-- The row that puts the window back beside the mail frame.
 L["REOPEN_MENU_RESET_POSITION"] = "Reset Window Position"
 
 -- In the list while it is empty.
@@ -69,17 +69,33 @@ L["WINDOW_EMPTY"] = "Nothing left to give away."
 L["WINDOW_EMPTY_HINT"] = "Change the settings above to list more."
 
 --[[
-	The line above the two buttons: always the next step. One line 624 points wide, cut short
-	rather than wrapped, so keep translations about this long.
+	The last line of the list: what the player's own rules kept off it, such as "Held back 3 by
+	Level Rule, 1 by Keep in Bags." %s is the reasons below, comma-separated.
 ]]
-L["STATUS_START"] = "Press Find Recipients to look for players for %d item(s)."
-L["STATUS_MORE"] = "%d more search(es) planned. Press Find Recipients to keep looking."
-L["STATUS_DONE"] = "Search finished. %d item(s) still have no one in range. Try again later."
-L["STATUS_READY"] = "Press Distribute to send %d item(s)."
-L["STATUS_AWAY"] = "Open a mailbox to send %d item(s)."
+L["HELD_BACK"] = "Held back %s."
+-- TRANSLATORS: %d is a count of items, %s the rule's name as the options page writes it.
+L["HELD_BACK_REASON"] = "%d by %s"
+
+--[[
+	The line left of the two buttons: always the next step. It wraps to a second line, about 330
+	points wide, so keep translations about this long.
+
+	A key ending in _ONE is the same string for a count of exactly 1, here and below. A language that
+	words both alike repeats the text.
+]]
+L["STATUS_START_ONE"] = "Press Find Recipients to look for players for %d item."
+L["STATUS_START"] = "Press Find Recipients to look for players for %d items."
+L["STATUS_MORE_ONE"] = "%d more search planned. Press Find Recipients to keep looking."
+L["STATUS_MORE"] = "%d more searches planned. Press Find Recipients to keep looking."
+L["STATUS_DONE_ONE"] = "Search finished. No one in range for %d item. Try again later."
+L["STATUS_DONE"] = "Search finished. No one in range for %d items. Try again later."
+L["STATUS_READY_ONE"] = "Press Distribute to send %d item."
+L["STATUS_READY"] = "Press Distribute to send %d items."
+L["STATUS_AWAY_ONE"] = "Open a mailbox to send %d item."
+L["STATUS_AWAY"] = "Open a mailbox to send %d items."
 L["STATUS_SENDING"] = "Sending %d of %d. Click Accept on each popup."
 -- Only Kept gear is left and Disenchant is off: the one switch that sends it anywhere.
-L["STATUS_KEPT_DISENCHANT"] = "Nothing to send. Tick Disenchant above to mail unmatched gear to your enchanter."
+L["STATUS_KEPT_DISENCHANT"] = "Nothing to send. Check Disenchant above to mail unmatched gear to your enchanter."
 
 L["SECTION_MATCHED"] = "Matched"
 -- "Pending Match", not "no recipient in range": usually the search just has not got there yet.
@@ -107,15 +123,9 @@ L["PICKER_NONE_KEPT"] = "No one in range. Rescan for Better Match below to look 
 	The note on a name's right in the recipient list, gray, no brackets. KEPT SHORT: it shares
 	the row with a cross-realm name and a level. Notes are information, never gates.
 ]]
-L["PICKER_TAG_HAS_ONE"] = "Has One"
-L["PICKER_TAG_REFUSED"] = "Refused"
-L["PICKER_TAG_RECENT"] = "Recent"
--- What each note means, on hovering the name it sits beside.
-L["PICKER_NOTE_HAS_ONE_DESCRIPTION"] =
-	"Already on another row. Your pick wins, and a row you didn't set yourself finds someone else."
-L["PICKER_NOTE_REFUSED_DESCRIPTION"] = "A mail to them bounced earlier this session. You can still try again."
-L["PICKER_NOTE_RECENT_DESCRIPTION"] =
-	"Already got a gift from you this session. They come first again once they level up."
+L["PICKER_TAG_HAS_ONE"] = "Getting One"
+L["PICKER_TAG_REFUSED"] = "Mail Bounced"
+L["PICKER_TAG_RECENT"] = "Already Got One"
 --[[
 	Near the foot of the list, under its line: a /who aimed at the classes the verdict says
 	this item is for, their own bands first and the fallbacks a press behind them.
@@ -125,13 +135,12 @@ L["PICKER_FIND_FOR_ITEM"] = "Rescan for Better Match"
 L["PICKER_SECTION_ALTS"] = "Your Alts"
 L["PICKER_SECTION_GUILD"] = "Your Guild"
 L["PICKER_SECTION_STRANGERS"] = "Strangers"
--- TRANSLATORS: %s is the enchanter's name, class-colored.
-L["PICKER_DISENCHANT_DESCRIPTION"] = "Send this to %s to disenchant."
-L["PICKER_DISENCHANT_NONE_DESCRIPTION"] =
-	"Tick Disenchant at the top of the window and pick one of your characters to send items to for disenchanting."
+-- On the right of the list's Disenchant entry, where the enchanter's name goes, while none is picked.
+L["PICKER_DISENCHANT_NONE"] = "No Character Picked"
 
 -- The recipient list's opening lines, above the names. Each is a full sentence with a period.
-L["TOOLTIP_RECIPIENT_CANDIDATES"] = "%d candidate(s), levels %d-%d."
+L["TOOLTIP_RECIPIENT_CANDIDATES_ONE"] = "%d candidate, levels %d-%d."
+L["TOOLTIP_RECIPIENT_CANDIDATES"] = "%d candidates, levels %d-%d."
 -- TRANSLATORS: %s is one to three class names, comma-separated, each from the game itself.
 L["TOOLTIP_RECIPIENT_BEST_FIT"] = "Best fit for %s."
 --[[
@@ -144,11 +153,11 @@ L["TOOLTIP_RECIPIENT_KEPT"] = "No class wants this one, so it stays in your bags
 -- Opens the list on a Kept row going to your enchanter; a row sent there by hand keeps its count instead. %s is that character's name.
 L["TOOLTIP_RECIPIENT_DISENCHANT"] = "No one can use this, so it goes to %s to disenchant."
 
--- The row's tick box. Every row starts ticked; unticking keeps the item, and stays unticked.
+-- The row's checkbox. Every row starts checked; unchecking keeps the item, and stays unchecked.
 L["TOOLTIP_CHECK_TITLE"] = "Give Away"
-L["TOOLTIP_CHECK_SEND"] = "Sent when you press Distribute. Untick to keep it."
-L["TOOLTIP_CHECK_WAITING"] = "Matched as soon as a search finds someone. Untick to keep it."
--- On the dimmed tick of a row Distribute can never mail as it stands.
+L["TOOLTIP_CHECK_SEND"] = "Sent when you press Distribute. Uncheck to keep it."
+L["TOOLTIP_CHECK_WAITING"] = "Matched as soon as a search finds someone. Uncheck to keep it."
+-- On the dimmed checkbox of a row Distribute can never mail as it stands.
 L["TOOLTIP_CHECK_PICK"] = "Pick someone from the list to send this one."
 L["TOOLTIP_CHECK_UNREADABLE"] = "This one can't be sent until its stats can be read."
 
@@ -165,15 +174,17 @@ L["TOOLTIP_CHECK_UNREADABLE"] = "This one can't be sent until its stats can be r
 	THE ACTION NAMES A BUTTON, SPELLED OUT. Nothing ties these mentions to the BUTTON_* keys above,
 	so renaming a button here leaves the messages telling the player to press something that is no
 	longer on screen. Change BUTTON_FIND_RECIPIENTS or BUTTON_DISTRIBUTE and read this block through,
-	along with WHO_WAIT, WHO_BLOCKED, STATUS_START, STATUS_MORE, STATUS_READY, PICKER_NONE_IN_RANGE
-	and TOOLTIP_CHECK_SEND above and OPTIONS_GUILD_ADD_DESCRIPTION and OPTIONS_GUILD_ADDED below,
-	which name those buttons too. PICKER_NONE_KEPT names PICKER_FIND_FOR_ITEM the same way.
+	along with WHO_WAIT, WHO_BLOCKED, STATUS_START, STATUS_MORE and STATUS_READY with their _ONE
+	forms, PICKER_NONE_IN_RANGE and TOOLTIP_CHECK_SEND above and
+	OPTIONS_SEND_TO_STRANGERS_DESCRIPTION, OPTIONS_GUILD_ADD_DESCRIPTION and OPTIONS_GUILD_ADDED
+	below, which name those buttons too. PICKER_NONE_KEPT names PICKER_FIND_FOR_ITEM the same way.
 ]]
 L["MAIL_STILL_SENDING"] = "Still sending. Give it a sec."
 L["MAIL_NOTHING_TO_DISTRIBUTE"] = "Nothing to distribute."
-L["MAIL_DISTRIBUTING"] = "Click Accept on each confirmation popup to send %d item(s)."
+L["MAIL_DISTRIBUTING_ONE"] = "Click Accept on each confirmation popup to send %d item."
+L["MAIL_DISTRIBUTING"] = "Click Accept on each confirmation popup to send %d items."
 L["MAIL_ITEM_MOVED"] = "Press Find Recipients to rescan. %s moved in your bags."
--- Named rather than dropped quietly: a silent skip looks like the row was never ticked.
+-- Named rather than dropped quietly: a silent skip looks like the row was never checked.
 L["MAIL_ALREADY_HAS_ONE"] = "Pick someone else for %s. %s is already getting one."
 L["MAIL_NOT_AT_MAILBOX"] = "Walk back to a mailbox and press Distribute to send the rest."
 L["MAIL_MAILBOX_CLOSED"] = "Open a mailbox and press Distribute to send the rest. The mailbox closed partway through."
@@ -238,10 +249,8 @@ L["OPTIONS_FEATURES_HEADER"] = "Features"
 -- The root panel's Features switches name each feature; each feature's own page switches it with Enable.
 L["OPTIONS_FEATURE_GEAR"] = "Gear Gifts"
 L["OPTIONS_FEATURE_CONSUMABLES"] = "Consumable Gifts"
-L["OPTIONS_FEATURE_SHARE"] = "Badge Sharing"
 L["OPTIONS_ENABLE_GEAR"] = "Enable Gear Gifts"
 L["OPTIONS_ENABLE_CONSUMABLES"] = "Enable Consumable Gifts"
-L["OPTIONS_ENABLE_SHARE"] = "Enable Badge Sharing"
 
 L["OPTIONS_COMMANDS_HEADER"] = "/Commands"
 L["OPTIONS_COMMAND"] = "/pif"
@@ -302,7 +311,7 @@ L["OPTIONS_KEEP_IN_BAGS_DESCRIPTION"] =
 --[[
 	Kept gear mailed to one of your own characters instead of staying in your bags: one toggle with
 	the enchanter beside it, no header, and the explanation in the tooltip. Gear only, consumables do
-	not disenchant, so the label says Gear. The window's Disenchant tick shares the description. The
+	not disenchant, so the label says Gear. The window's Disenchant checkbox shares the description. The
 	dropdown lists every character on this realm or a connected one, on this faction, that has
 	logged in with the add-on.
 ]]
@@ -334,17 +343,20 @@ L["OPTIONS_RECIPIENTS_INTRO"] =
 
 L["OPTIONS_PRIORITY_HEADER"] = "Who Comes First"
 L["OPTIONS_PRIORITY_DESCRIPTION"] =
-	"Your own characters and guildmates can go to the front of the line for anything that suits them as well as it suits a stranger. Untick either and they compete with everyone else on level and location."
+	"Your own characters and guildmates can go to the front of the line for anything that suits them as well as it suits a stranger. Uncheck either and they compete with everyone else on level and location."
 L["OPTIONS_PRIORITIZE_ALTS"] = "Prioritize My Alts Over Strangers and My Guilds"
 L["OPTIONS_PRIORITIZE_ALTS_DESCRIPTION"] =
-	"Your own characters get first pick of anything that suits them as well as anyone else. Unticked, they compete with everyone else on level and location."
+	"Your own characters get first pick of anything that suits them as well as anyone else. Unchecked, they compete with everyone else on level and location."
 L["OPTIONS_PRIORITIZE_GUILDS"] = "Prioritize My Guilds Over Strangers"
 L["OPTIONS_PRIORITIZE_GUILDS_DESCRIPTION"] =
-	"Your guildmates get first pick over strangers of anything that suits them as well. Unticked, they compete with strangers on level and location."
+	"Your guildmates get first pick over strangers of anything that suits them as well. Unchecked, they compete with strangers on level and location."
 
 L["OPTIONS_STRANGERS_HEADER"] = "When Searching for Strangers"
 L["OPTIONS_STRANGERS_DESCRIPTION"] =
 	"How players found with /who are weighed against each other. Among equally good fits, gear goes first to whoever is most likely leveling and will put it to use."
+L["OPTIONS_SEND_TO_STRANGERS"] = "Send to Strangers"
+L["OPTIONS_SEND_TO_STRANGERS_DESCRIPTION"] =
+	"Look for leveling players with /who when no alt or guildmate suits an item. Unchecked, only your characters and guildmates are offered anything, and Find Recipients looks only for guilds you added by name."
 L["OPTIONS_PRIORITIZE_LEVELING_ZONES"] = "Prioritize Strangers in Level-Appropriate Zones"
 L["OPTIONS_PRIORITIZE_LEVELING_ZONES_DESCRIPTION"] =
 	"Offer gear first to players questing in a zone made for their level, ahead of players in a city. These questers are the ones most likely to appreciate your kindness."
@@ -414,14 +426,14 @@ L["OPTIONS_ALTS_INTRO"] =
 	"Your own characters, each added once it logs in with Play It Forward. Pick one on the left to choose whether it gets mail and which specs it's sent gear for."
 L["OPTIONS_SEND_TO_ALTS"] = "Send to Alts"
 L["OPTIONS_SEND_TO_ALTS_DESCRIPTION"] =
-	"Mail your own characters first, ahead of your guild and strangers, but only items their class is a best fit for. A character counts once it has logged in with Play It Forward on this realm or a connected one, on this faction. Mail to your alts doesn't count toward your Badge of Generosity totals."
+	"Mail your own characters first, ahead of your guild and strangers, but only items their class is a best fit for. A character counts once it has logged in with Play It Forward on this realm or a connected one, on this faction."
 -- In each character's pane while Send to Alts is off.
 L["OPTIONS_ALTS_OFF"] = "Turn on Send to Alts to choose which characters get mail."
 L["OPTIONS_ALTS_EMPTY"] =
 	"No characters yet. Each of your characters appears here once it logs in with Play It Forward."
 L["OPTIONS_ALT_INCLUDE"] = "Include This Character"
 L["OPTIONS_ALT_INCLUDE_DESCRIPTION"] =
-	"Mail gear to this character. Unticked, it's never offered anything. A character at the level cap starts unticked."
+	"Mail gear to this character. Unchecked, it's never offered anything. A character at the level cap starts unchecked."
 L["OPTIONS_ALT_SPECS"] = "Mail Gear For"
 L["OPTIONS_ALT_SPEC_TICK_DESCRIPTION"] =
 	"Offer this character gear for this spec. It starts on the spec the character last played, or every spec until it has one."
@@ -479,9 +491,10 @@ L["OPTIONS_GUILD_MEMBERS"] = "Active Members"
 L["OPTIONS_GUILD_MEMBERS_EMPTY"] = "Nobody in this roster was active recently enough to get items."
 L["OPTIONS_GUILD_MEMBER_INCLUDE"] = "Include"
 L["OPTIONS_GUILD_MEMBER_INCLUDE_DESCRIPTION"] =
-	"Mail gear to this guildmate. Untick it for a guild bank or a profession alt, and they're never offered anything."
+	"Mail gear to this guildmate. Uncheck it for a guild bank or a profession alt, and they're never offered anything."
 -- TRANSLATORS: %d is a count of guild members, the first %s when the roster was saved ("today", "3 days ago"), the second a character's name.
-L["OPTIONS_GUILD_STATUS"] = "%d active member(s), saved %s by %s."
+L["OPTIONS_GUILD_STATUS_ONE"] = "%d active member, saved %s by %s."
+L["OPTIONS_GUILD_STATUS"] = "%d active members, saved %s by %s."
 L["OPTIONS_GUILD_SAVED_TODAY"] = "today"
 L["OPTIONS_GUILD_SAVED_YESTERDAY"] = "yesterday"
 L["OPTIONS_GUILD_SAVED_DAYS"] = "%d days ago"
@@ -500,38 +513,21 @@ L["OPTIONS_MAIL_SUBJECT"] = "Subject"
 L["OPTIONS_MAIL_BODY"] = "Body"
 L["OPTIONS_MAIL_YOURS"] = "Your Message"
 L["OPTIONS_MAIL_PREVIEW"] = "What They Receive"
+-- TRANSLATORS: the first %s is {name}, the second {item}, typed the same in every language, so keep their order. Two short lines at most.
+L["OPTIONS_MAIL_TOKENS"] = "%s becomes their name. %s becomes the gift's name."
 L["OPTIONS_MAIL_COUNT_SUBJECT"] = "Subject %d/%d"
 L["OPTIONS_MAIL_COUNT_BODY"] = "Body %d/%d"
+L["OPTIONS_GUILD_LETTER"] = "Letter to Guildmates"
+L["OPTIONS_GUILD_LETTER_DESCRIPTION"] =
+	"What your guildmates get with a gift. None sends just the item, the way your own characters get theirs."
+-- The three choices. The description above names the last one.
+L["OPTIONS_GUILD_LETTER_SAME"] = "Same as Everyone"
+L["OPTIONS_GUILD_LETTER_OWN"] = "Their Own"
+L["OPTIONS_GUILD_LETTER_NONE"] = "None"
 L["OPTIONS_MAIL_RESET_DESCRIPTION"] = "Go back to the default subject and body."
 -- The Reset row's caption and its confirm.
 L["OPTIONS_MAIL_RESET_CAPTION"] = "Mail Message"
 L["OPTIONS_MAIL_RESET_CONFIRM"] = "Go back to the default subject and body?"
-
---------------------------------------------------------------------------------
--- Options: Badge of Generosity Panel
---------------------------------------------------------------------------------
-
---[[
-	ONE KEY FOR THE PAGE AND THE BADGE: the page's name in the options list and the heading over the
-	totals on player tooltips. The tooltip draws the Short Name on the heading's right, so it never
-	carries the name itself.
-]]
-L["BADGE_OF_GENEROSITY"] = "Badge of Generosity"
-L["OPTIONS_GENEROSITY_DESCRIPTION"] =
-	"Your giving totals, from every character on your account. They show on your player tooltip in cities and inns, where other Play It Forward users see them when they hover over you, and you see theirs. They're hidden in dungeons, raids, and out in the world."
-
---[[
-	Account-wide giving tally, read-only here. Item Levels counts equippable gear only. The unit
-	tooltip reuses the four labels, so the two surfaces never disagree.
-]]
-L["OPTIONS_GENEROSITY_GIFTS"] = "Gifts"
-L["OPTIONS_GENEROSITY_ITEMS"] = "Items"
-L["OPTIONS_GENEROSITY_ITEM_LEVELS"] = "Item Levels"
-L["OPTIONS_GENEROSITY_VALUE"] = "Gold Value"
-
--- Sharing the tally with nearby players.
-L["OPTIONS_SHARE_STATS_DESCRIPTION"] =
-	"Players near you in cities and inns can see your totals on your tooltip. Turning this off stops sharing, but you still see theirs, and your own totals keep counting either way."
 
 --------------------------------------------------------------------------------
 -- Options: Feedback & Support Panel

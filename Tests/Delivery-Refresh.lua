@@ -126,6 +126,24 @@ test("recipient names in chat carry their class color", function()
 	check(found, "the sent line names them in class color")
 end)
 
+-- Hangul, Chinese and Cyrillic, byte for byte: a name changed on the way to chat is a broken one.
+test("a Korean, Chinese or Russian recipient's name reaches chat unbroken", function()
+	for _, name in ipairs({ "김철수", "你好你", "Роман" }) do
+		local ns = readyToDistribute({ cloak() }, { { name = name, level = KEEFE.level, class = KEEFE.class } })
+
+		ns.UI:Distribute()
+		ns.fire("MAIL_SUCCESS")
+
+		local found = false
+		for _, message in ipairs(Stub.printed) do
+			if tostring(message):find(name .. "|r", 1, true) then
+				found = true
+			end
+		end
+		check(found, "the sent line names " .. name)
+	end
+end)
+
 test("a failed send names the recipient in color too", function()
 	local ns = readyToDistribute({ cloak() }, { KEEFE })
 
@@ -206,6 +224,47 @@ test("each letter of a run shows its own recipient", function()
 	check(first ~= second, ("the panel followed the run: %s then %s"):format(tostring(first), tostring(second)))
 end)
 
+test("each letter of a run names its own recipient and item", function()
+	local ns = readyToDistribute({ cloak("First Cloak"), cloak("Second Cloak") }, { KEEFE, ROBIN })
+	ns.db.profile.mailSubject = "For {name}"
+	ns.db.profile.mailBody = "{name}, enjoy {item}."
+
+	ns.UI:Distribute()
+	local first = { SendMailSubjectEditBox.shownText, Stub.MailBodyBox.shownText:match("^[^\n]+") }
+	ns.fire("MAIL_SUCCESS")
+	local second = { SendMailSubjectEditBox.shownText, Stub.MailBodyBox.shownText:match("^[^\n]+") }
+
+	equal(first[1], "For Keefe", "the first subject")
+	equal(first[2], "Keefe, enjoy First Cloak.", "and body")
+	equal(second[1], "For Robin", "the second subject")
+	equal(second[2], "Robin, enjoy Second Cloak.", "and body")
+end)
+
+test("a run sends guildmates their own letter, or none, and strangers everyone's", function()
+	local GUILDY = { name = "Guildy", level = 18, class = "PRIEST", guild = true }
+	local function letters(choice)
+		local ns = readyToDistribute({ cloak("First Cloak"), cloak("Second Cloak") }, { KEEFE, GUILDY })
+		ns.db.profile.guildLetter = choice
+		ns.db.profile.mailSubject = "For {name}"
+		ns.db.profile.guildSubject = "Guild {name}"
+		ns.db.profile.guildBody = "Hello guild"
+		Stub.sent = {}
+		ns.UI:Distribute()
+		ns.fire("MAIL_SUCCESS")
+		return Stub.sent[1], Stub.sent[2]
+	end
+
+	local stranger, guildmate = letters("OWN")
+	equal(stranger.subject, "For Keefe", "the stranger's subject")
+	equal(guildmate.subject, "Guild Guildy", "the guildmate's subject")
+	equal(guildmate.body:match("^[^\n]+"), "Hello guild", "and body")
+
+	stranger, guildmate = letters("NONE")
+	equal(stranger.subject, "For Keefe", "the stranger still gets theirs")
+	equal(guildmate.subject, "Second Cloak", "the guildmate's goes under the item's own name")
+	equal(guildmate.body, "", "with no note")
+end)
+
 test("distributing does not print the mail text to chat", function()
 	local ns = readyToDistribute({ cloak() }, { KEEFE })
 	Stub.printed = {}
@@ -228,7 +287,7 @@ test("distributing still says how many are going", function()
 
 	local announced = false
 	for _, message in ipairs(Stub.printed) do
-		if tostring(message):find(ns.L["MAIL_DISTRIBUTING"]:format(1), 1, true) then
+		if tostring(message):find(ns.L["MAIL_DISTRIBUTING_ONE"]:format(1), 1, true) then
 			announced = true
 		end
 	end

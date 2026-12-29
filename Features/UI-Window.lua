@@ -1,4 +1,4 @@
-local ADDON_NAME, ns = ...
+local _, ns = ...
 local L = ns.L
 
 local GetColor = ns.GetColor
@@ -16,71 +16,56 @@ Kit.SetText({
 })
 
 --[[
-	On the Spacing Scale, except the 20-point item icon and row (the maintainer's numbers) and the
-	title strip, fitted to the frame template's art.
+	On the Spacing Scale, except the 20-point item icon and value field (the maintainer's numbers)
+	and the kit's row.
 ]]
 local EDGE = 16
-local ROW_HEIGHT = 20
-local ROW_GAP = 8
+UI.EDGE = EDGE
+-- Rows touch, as a menu's do, each lit and striped across the list's whole width.
+local ROW_HEIGHT = Kit.ROW_HEIGHT
+local ROW_INSET = 8
 local GROUP_GAP = 16
--- A tick in the top bar and on every row. Features/UI-Top-Bar.lua captures it at load.
-local TICK_SIZE = 16
+-- A tick in the top bar, on a heading and on every row. Features/UI-Top-Bar.lua captures it at load.
+local TICK_SIZE = 24
 UI.TICK_SIZE = TICK_SIZE
+local SENT_MARK_SIZE = 16
 local ICON_SIZE = 20
 local ICON_GAP = 8
 local NAME_GAP = 4
 local FIELD_GAP = 16
 local HEADING_GAP = 8
 local FIELD_HEIGHT = 20
-UI.FIELD_HEIGHT = FIELD_HEIGHT
 local FIELD_PAD = 4
 -- The menus' own highlight strength.
 local HOVER_ALPHA = 0.16
--- Puts the hover glow 8 clear of the text, as a menu row's is.
+local STRIPE_ALPHA = 0.045
+-- Puts a top bar field's hover glow 8 clear of its text, as a menu row's is.
 local FIELD_GLOW = 4
 local LIST_GAP = 16
-local BUTTON_HEIGHT = 32
-local BUTTON_STACK_GAP = 8
-local BUTTONS_TOP = EDGE + 2 * BUTTON_HEIGHT + BUTTON_STACK_GAP
--- Sets the status's first line level with Find Recipients' label.
-local STATUS_INSET = 8
-local LIST_BOTTOM = BUTTONS_TOP + EDGE
--- The scrollbar and the wheel's step match Menu-Kit's menus.
+local BUTTON_HEIGHT = Kit.WINDOW_BUTTON_HEIGHT
+local BUTTON_MIDDLE = EDGE + BUTTON_HEIGHT / 2
+local LIST_BOTTOM = EDGE + BUTTON_HEIGHT + LIST_GAP
+-- The scrollbar and the wheel's step match Menu-Kit's menus. The gutter is the list's room at each side.
 local SCROLL_GUTTER = 8
 local THUMB_WIDTH = 2
 local THUMB_ALPHA = 0.6
 local SCROLL_ROWS = 3
 local FRAME_WIDTH = 720
 local FRAME_HEIGHT = 512
+local LIST_WIDTH = FRAME_WIDTH - 2 * SCROLL_GUTTER
 --[[
-	The corner grip's limits. The default width is also the narrowest, because the top bar is laid
-	out for it; the shortest still shows a few rows between the top bar and the buttons.
-]]
-local MIN_HEIGHT = 320
-local MAX_WIDTH = 1200
-local MAX_HEIGHT = 1008
-local ROW_INSET = 2 * EDGE + SCROLL_GUTTER
---[[
-	The item column gets the room, and all of a wider window: a random suffix ("of the Monkey")
-	ends the name and is what says who the item is for. The widest recipient label is a cross-realm
-	name with its level, "Bubbafrances-Ashkandi (26)" shaped, which fits in 208.
+	The item column gets the room: a random suffix ("of the Monkey") ends the name and is what says
+	who the item is for. The widest recipient label is a cross-realm name with its level,
+	"Bubbafrances-Ashkandi (26)" shaped, which fits in 208.
 ]]
 local RECIPIENT_WIDTH = 208
--- A floor: BuildFrame widens both buttons to the widest label.
+-- BuildFrame widens both buttons to the widest label, up to the cap, which keeps the status its room.
 local BUTTON_WIDTH = 160
+local BUTTON_MAX_WIDTH = 208
 local BUTTON_PAD = 32 -- room around the label
 local BUTTON_GAP = 16
-local GRIP_SIZE = 16
-local TITLE_BAR_HEIGHT = 24
-local TITLE_BAR_RIGHT = 32
+local TITLE_BAR_HEIGHT = 36
 
---[[
-	The portrait frame Bags Buffs & Buttons' windows use, the gold gift in its portrait. A client
-	without it gets the plain frame and no portrait. Gift.tga keeps the gift centered, for this
-	ring and the mailbox tab alike.
-]]
-local FRAME_TEMPLATE = ns.PickTemplate("PortraitFrameTemplate", "BasicFrameTemplate", "BackdropTemplate")
-local PORTRAIT_ICON = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Includes\\Images\\Gift"
 local SENT_MARK = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local UNKNOWN_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 
@@ -110,9 +95,9 @@ local SENT_RANK = 6
 	options panel.
 
 	The caller anchors it. The value text is anchored on both sides and ellipsized, or a long one
-	runs under the arrow.
+	runs under the arrow. noGlow leaves the highlight out, for a field on a row that lights whole.
 ]]
-function UI.BuildDropdown(parent, width)
+function UI.BuildDropdown(parent, width, noGlow)
 	local button = CreateFrame("Button", nil, parent)
 	button:SetSize(width, FIELD_HEIGHT)
 
@@ -126,10 +111,12 @@ function UI.BuildDropdown(parent, width)
 	button.text:SetJustifyH("LEFT")
 	button.text:SetWordWrap(false)
 
-	local highlight = button:CreateTexture(nil, "HIGHLIGHT")
-	highlight:SetPoint("TOPLEFT", -FIELD_GLOW, FIELD_GLOW)
-	highlight:SetPoint("BOTTOMRIGHT", FIELD_GLOW, -FIELD_GLOW)
-	highlight:SetColorTexture(TITLE_R, TITLE_G, TITLE_B, HOVER_ALPHA)
+	if not noGlow then
+		local highlight = button:CreateTexture(nil, "HIGHLIGHT")
+		highlight:SetPoint("TOPLEFT", -FIELD_GLOW, FIELD_GLOW)
+		highlight:SetPoint("BOTTOMRIGHT", FIELD_GLOW, -FIELD_GLOW)
+		highlight:SetColorTexture(TITLE_R, TITLE_G, TITLE_B, HOVER_ALPHA)
+	end
 
 	return button
 end
@@ -150,75 +137,36 @@ function UI:BuildFrame()
 		return UI.frame
 	end
 
-	-- A stock template brings the chrome and, the point of using one, gets restyled by ElvUI.
-	local window = CreateFrame("Frame", "PlayItForwardMailFrame", UIParent, FRAME_TEMPLATE)
-	-- The size the player last left it at, held inside the grip's limits for a saved size from another build.
-	local size = ns.db.profile.windowSize
-	local width = math.min(MAX_WIDTH, math.max(FRAME_WIDTH, size.width or FRAME_WIDTH))
-	local height = math.min(MAX_HEIGHT, math.max(MIN_HEIGHT, size.height or FRAME_HEIGHT))
-	window:SetSize(width, height)
+	-- The menus' own plate, at one fixed size the top bar is laid out for; the list scrolls.
+	local window = CreateFrame("Frame", "PlayItForwardMailFrame", UIParent)
+	window:SetSize(FRAME_WIDTH, FRAME_HEIGHT)
+	Kit.AddPlate(window)
 
 	-- Clamped, or a mailbox right of center pushes it off-screen. Moved by the title bar only.
 	window:SetClampedToScreen(true)
 	window:SetMovable(true)
 	window:EnableMouse(true)
 
-	-- Rows have fixed widths, so UI:Relayout resizes them; everything else follows its anchors.
-	window:SetResizable(true)
-	if window.SetResizeBounds then
-		window:SetResizeBounds(FRAME_WIDTH, MIN_HEIGHT, MAX_WIDTH, MAX_HEIGHT)
-	end
-	window:SetScript("OnSizeChanged", function()
-		UI:Relayout()
-	end)
-
-	-- AceDB materializes windowPos per profile, so .point is what says the window was ever moved or resized.
+	-- AceDB materializes windowPos per profile, so .point is what says the window was ever moved.
 	local pos = ns.db.profile.windowPos
 	if pos.point then
 		window:SetPoint(pos.point, UIParent, pos.relativePoint or "CENTER", pos.x or 0, pos.y or 0)
 	else
 		PlaceAtFirst(window)
 	end
-	-- Only draw our own backdrop when the client has neither frame template.
-	if FRAME_TEMPLATE == "BackdropTemplate" and window.SetBackdrop then
-		window:SetBackdrop({
-			bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-			edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-			tile = true,
-			tileSize = 32,
-			edgeSize = 24,
-			insets = { left = 6, right = 6, top = 6, bottom = 6 },
-		})
-	end
 	window:Hide()
 
-	local titleText = Kit.WindowTitle(L["WINDOW_TITLE"])
-	if window.SetTitle then
-		window:SetTitle(titleText)
-	elseif window.TitleText then
-		window.TitleText:SetText(titleText)
-	else
-		local title = window:CreateFontString(nil, "OVERLAY", FONT)
-		title:SetPoint("TOP", 0, -10)
-		title:SetText(titleText)
-	end
-	if window.SetPortraitToAsset then
-		window:SetPortraitToAsset(PORTRAIT_ICON)
-	end
-
-	-- The templates supply CloseButton, so only build one when it did not.
-	local close = window.CloseButton
-	if not close then
-		close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
-		close:SetPoint("TOPRIGHT", -4, -4)
-	end
-	close:SetScript("OnClick", function()
+	-- The kit lays the title at the left; this window's is centered (README-Notes). The X stays the game's own.
+	local title = Kit.AddWindowHeader(window, L["WINDOW_TITLE"], function()
 		UI:Close()
 	end)
+	title:ClearAllPoints()
+	title:SetPoint("TOP", 0, -EDGE)
+	title:SetJustifyH("CENTER")
 
 	local titleBar = CreateFrame("Frame", nil, window)
 	titleBar:SetPoint("TOPLEFT", 0, 0)
-	titleBar:SetPoint("TOPRIGHT", -TITLE_BAR_RIGHT, 0)
+	titleBar:SetPoint("TOPRIGHT", -(EDGE + Kit.WINDOW_HEADER_HEIGHT), 0)
 	titleBar:SetHeight(TITLE_BAR_HEIGHT)
 	titleBar:EnableMouse(true)
 	titleBar:RegisterForDrag("LeftButton")
@@ -227,24 +175,20 @@ function UI:BuildFrame()
 	end)
 	titleBar:SetScript("OnDragStop", function()
 		window:StopMovingOrSizing()
-		UI:SaveGeometry()
+		UI:SavePosition()
 	end)
 	window.titleBar = titleBar
 
 	-- The giftability controls along the top, Features/UI-Top-Bar.lua's.
 	UI:BuildTopBar(window)
 
-	--[[
-		The list hangs LIST_GAP under the kind ticks, so it moves with the top bar rather than a
-		number of its own. The view reaches FIELD_GLOW into the gutter so a recipient field's glow
-		isn't clipped.
-	]]
+	-- The list hangs LIST_GAP under the kind ticks, so it moves with the top bar rather than a number of its own.
 	local scroll = CreateFrame("ScrollFrame", "PlayItForwardScroll", window)
-	scroll:SetPoint("TOPLEFT", EDGE, -(UI.TOP_BAR_BOTTOM + LIST_GAP))
-	scroll:SetPoint("BOTTOMRIGHT", -(EDGE + SCROLL_GUTTER - FIELD_GLOW), LIST_BOTTOM)
+	scroll:SetPoint("TOPLEFT", SCROLL_GUTTER, -(UI.TOP_BAR_BOTTOM + LIST_GAP))
+	scroll:SetPoint("BOTTOMRIGHT", -SCROLL_GUTTER, LIST_BOTTOM)
 	scroll:EnableMouseWheel(true)
 	scroll:SetScript("OnMouseWheel", function(_, delta)
-		UI:ScrollList(-delta * SCROLL_ROWS * (ROW_HEIGHT + ROW_GAP))
+		UI:ScrollList(-delta * SCROLL_ROWS * ROW_HEIGHT)
 	end)
 	scroll:SetScript("OnSizeChanged", function()
 		UI:ScrollList(0)
@@ -254,9 +198,16 @@ function UI:BuildFrame()
 	scroll:SetScrollChild(content)
 	window.scroll = scroll
 	window.content = content
-	window.rowWidth = width - ROW_INSET
 	window.contentHeight = 0
 	window.scrollOffset = 0
+
+	local heldBack = content:CreateFontString(nil, "OVERLAY", FONT)
+	heldBack:SetSize(LIST_WIDTH - 2 * ROW_INSET, ROW_HEIGHT)
+	heldBack:SetJustifyH("LEFT")
+	heldBack:SetWordWrap(false)
+	heldBack:SetTextColor(ns.GetColorRGB("MUTED"))
+	heldBack:Hide()
+	window.heldBackText = heldBack
 
 	local thumb = window:CreateTexture(nil, "ARTWORK")
 	thumb:SetWidth(THUMB_WIDTH)
@@ -282,18 +233,7 @@ function UI:BuildFrame()
 	emptyHint:Hide()
 	window.emptyHint = emptyHint
 
-	local find = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
-	find:SetSize(BUTTON_WIDTH, BUTTON_HEIGHT)
-	find:SetPoint("BOTTOMRIGHT", -EDGE, EDGE + BUTTON_HEIGHT + BUTTON_STACK_GAP)
-	find:SetText(L["BUTTON_FIND_RECIPIENTS"])
-	find:SetScript("OnClick", function()
-		UI:FindRecipients()
-	end)
-	ns.SkinWidget("Button", find)
-	window.findButton = find
-
 	local dist = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
-	dist:SetSize(BUTTON_WIDTH, BUTTON_HEIGHT)
 	dist:SetPoint("BOTTOMRIGHT", -EDGE, EDGE)
 	dist:SetText(L["BUTTON_DISTRIBUTE"])
 	dist:SetScript("OnClick", function()
@@ -307,41 +247,32 @@ function UI:BuildFrame()
 	ns.SkinWidget("Button", dist)
 	window.distributeButton = dist
 
+	local find = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
+	find:SetPoint("RIGHT", dist, "LEFT", -BUTTON_GAP, 0)
+	find:SetText(L["BUTTON_FIND_RECIPIENTS"])
+	find:SetScript("OnClick", function()
+		UI:FindRecipients()
+	end)
+	ns.SkinWidget("Button", find)
+	window.findButton = find
+
 	--[[
 		The next step in words, so a press of Find Recipients that changes nothing still says whether
-		another will help. Anchored to Distribute so it follows the buttons' width; wraps rather than
-		clips.
+		another will help. Anchored to Find Recipients so it follows the buttons' width; it wraps
+		rather than clips, and stays centered on the buttons either way.
 	]]
 	local status = window:CreateFontString(nil, "OVERLAY", FONT)
-	status:SetPoint("TOPLEFT", window, "BOTTOMLEFT", EDGE, BUTTONS_TOP - STATUS_INSET)
-	status:SetPoint("BOTTOMRIGHT", dist, "BOTTOMLEFT", -BUTTON_GAP, 0)
+	status:SetPoint("LEFT", window, "BOTTOMLEFT", EDGE, BUTTON_MIDDLE)
+	status:SetPoint("RIGHT", find, "LEFT", -BUTTON_GAP, 0)
 	status:SetJustifyH("LEFT")
-	status:SetJustifyV("TOP")
 	status:SetWordWrap(true)
 	status:SetTextColor(ns.GetColorRGB("MUTED"))
 	window.statusText = status
 
-	local grip = CreateFrame("Button", nil, window)
-	grip:SetSize(GRIP_SIZE, GRIP_SIZE)
-	grip:SetPoint("BOTTOMRIGHT", 0, 0)
-	grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-	grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-	grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-	grip:SetScript("OnMouseDown", function()
-		window:StartSizing("BOTTOMRIGHT")
-	end)
-	grip:SetScript("OnMouseUp", function()
-		window:StopMovingOrSizing()
-		UI:Relayout()
-		UI:SaveGeometry()
-	end)
-	window.resizeGrip = grip
-
 	--[[
 		A loose ruler, because a font string with both anchors set reports the width it was given
 		rather than the width it wants. Both buttons take the one width: sized to their own current
-		labels they would sit mismatched and resize underfoot as the labels change. Capped at half
-		the room so the status keeps the rest.
+		labels they would sit mismatched and resize underfoot as the labels change.
 	]]
 	local ruler = window:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 	ruler:Hide()
@@ -356,7 +287,7 @@ function UI:BuildFrame()
 		ruler:SetText(text)
 		widest = math.max(widest, ruler:GetStringWidth() + BUTTON_PAD)
 	end
-	widest = math.min(math.floor((FRAME_WIDTH - 2 * EDGE - BUTTON_GAP) / 2), widest)
+	widest = math.min(BUTTON_MAX_WIDTH, widest)
 	find:SetSize(widest, BUTTON_HEIGHT)
 	dist:SetSize(widest, BUTTON_HEIGHT)
 
@@ -388,50 +319,22 @@ function UI:BuildFrame()
 	return window
 end
 
---[[
-	Where the window is and how big, both kept per profile. Read back from the frame after a drag
-	or a resize: sizing from the corner can move the frame's own anchor point, so the position is
-	saved again whenever the size is.
-]]
-function UI:SaveGeometry()
+-- Kept per profile, read back from the frame after a drag.
+function UI:SavePosition()
 	local window = self.frame
 	if not window then
 		return
 	end
 	local point, _, relativePoint, x, y = window:GetPoint()
 	ns.db.profile.windowPos = { point = point, relativePoint = relativePoint, x = x, y = y }
-	ns.db.profile.windowSize = { width = window:GetWidth(), height = window:GetHeight() }
 end
 
--- No .point and no size, so the next build places and sizes it as the first did.
+-- No .point, so the next build places it as the first did.
 function UI:ResetWindowPosition()
 	ns.db.profile.windowPos = {}
-	ns.db.profile.windowSize = {}
-	local window = self.frame
-	if not window then
-		return
+	if self.frame then
+		PlaceAtFirst(self.frame)
 	end
-	window:SetSize(FRAME_WIDTH, FRAME_HEIGHT)
-	PlaceAtFirst(window)
-	self:Relayout()
-end
-
--- The rows, bands and list follow the window's width; the item column takes whatever it gains.
-function UI:Relayout()
-	local window = self.frame
-	if not (window and window.content) then
-		return
-	end
-	local rowWidth = math.max(FRAME_WIDTH, window:GetWidth() or FRAME_WIDTH) - ROW_INSET
-	window.rowWidth = rowWidth
-	for _, row in ipairs(rows) do
-		row:SetWidth(rowWidth)
-	end
-	for _, header in ipairs(headers) do
-		header:SetWidth(rowWidth)
-	end
-	window.content:SetWidth(rowWidth)
-	self:ScrollList(0)
 end
 
 -- The offset is kept here, not read back from the scroll frame, so a list that shrank is pulled back into range.
@@ -455,7 +358,7 @@ function UI:ScrollList(delta)
 	local height = math.max(ROW_HEIGHT, view * view / content)
 	local top = (view - height) * offset / range
 	thumb:ClearAllPoints()
-	thumb:SetPoint("TOPRIGHT", window.scroll, "TOPRIGHT", (SCROLL_GUTTER + THUMB_WIDTH) / 2 - FIELD_GLOW, -top)
+	thumb:SetPoint("TOPRIGHT", window.scroll, "TOPRIGHT", (SCROLL_GUTTER + THUMB_WIDTH) / 2, -top)
 	thumb:SetHeight(height)
 	thumb:Show()
 end
@@ -485,10 +388,10 @@ local function GetHeader(i)
 		return headers[i]
 	end
 	local header = CreateFrame("Frame", nil, UI.frame.content)
-	header:SetSize(UI.frame.rowWidth or FRAME_WIDTH - ROW_INSET, ROW_HEIGHT)
+	header:SetSize(LIST_WIDTH, ROW_HEIGHT)
 
 	header.check = CreateFrame("CheckButton", nil, header, "UICheckButtonTemplate")
-	header.check:SetPoint("LEFT", 0, 0)
+	header.check:SetPoint("LEFT", ROW_INSET, 0)
 	header.check:SetSize(TICK_SIZE, TICK_SIZE)
 	header.check:SetScript("OnClick", function(self)
 		UI:ToggleSection(header.rank, self:GetChecked() and true or false)
@@ -508,10 +411,23 @@ local function GetRow(i)
 	end
 	local content = UI.frame.content
 	local row = CreateFrame("Frame", nil, content)
-	row:SetSize(UI.frame.rowWidth or FRAME_WIDTH - ROW_INSET, ROW_HEIGHT)
+	row:SetSize(LIST_WIDTH, ROW_HEIGHT)
+
+	row.stripe = row:CreateTexture(nil, "BACKGROUND")
+	row.stripe:SetAllPoints()
+	row.stripe:SetColorTexture(1, 1, 1, STRIPE_ALPHA)
+
+	--[[
+		Shown by hand rather than on a HIGHLIGHT layer: the tick and the recipient field take the
+		mouse from the row, and the whole row stays lit under them too.
+	]]
+	row.glow = row:CreateTexture(nil, "BORDER")
+	row.glow:SetAllPoints()
+	row.glow:SetColorTexture(TITLE_R, TITLE_G, TITLE_B, HOVER_ALPHA)
+	row.glow:Hide()
 
 	row.check = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
-	row.check:SetPoint("LEFT", 0, 0)
+	row.check:SetPoint("LEFT", ROW_INSET, 0)
 	row.check:SetSize(TICK_SIZE, TICK_SIZE)
 	row.check:SetScript("OnClick", function(self)
 		UI:ToggleRow(row._item, self:GetChecked() and true or false)
@@ -523,6 +439,7 @@ local function GetRow(i)
 	]]
 	row.check:SetMotionScriptsWhileDisabled(true)
 	row.check:SetScript("OnEnter", function(self)
+		row.glow:Show()
 		local item = row._item
 		local text
 		if item and item.recipient then
@@ -544,24 +461,32 @@ local function GetRow(i)
 		GameTooltip:Show()
 	end)
 	row.check:SetScript("OnLeave", function()
+		row.glow:Hide()
 		GameTooltip:Hide()
 	end)
 	ns.SkinWidget("CheckBox", row.check)
 
+	-- Centered in the tick's column.
 	row.sentMark = row:CreateTexture(nil, "OVERLAY")
-	row.sentMark:SetSize(TICK_SIZE, TICK_SIZE)
-	row.sentMark:SetPoint("LEFT", 0, 0)
+	row.sentMark:SetSize(SENT_MARK_SIZE, SENT_MARK_SIZE)
+	row.sentMark:SetPoint("LEFT", ROW_INSET + (TICK_SIZE - SENT_MARK_SIZE) / 2, 0)
 	row.sentMark:SetTexture(SENT_MARK)
 	row.sentMark:Hide()
 
 	row.icon = row:CreateTexture(nil, "ARTWORK")
 	row.icon:SetSize(ICON_SIZE, ICON_SIZE)
-	row.icon:SetPoint("LEFT", TICK_SIZE + ICON_GAP, 0)
+	row.icon:SetPoint("LEFT", ROW_INSET + TICK_SIZE + ICON_GAP, 0)
 
-	local button = UI.BuildDropdown(row, RECIPIENT_WIDTH)
-	button:SetPoint("RIGHT", 0, 0)
+	local button = UI.BuildDropdown(row, RECIPIENT_WIDTH, true)
+	button:SetPoint("RIGHT", -ROW_INSET, 0)
 	button:SetScript("OnClick", function(self)
 		UI:OpenPicker(self:GetParent())
+	end)
+	button:SetScript("OnEnter", function()
+		row.glow:Show()
+	end)
+	button:SetScript("OnLeave", function()
+		row.glow:Hide()
 	end)
 	--[[
 		No hover tooltip: the list it opens leads with the candidate count and best fit, or why
@@ -584,6 +509,7 @@ local function GetRow(i)
 	row.itemText:SetWordWrap(false)
 
 	row:SetScript("OnEnter", function(self)
+		self.glow:Show()
 		if not self._link then
 			return
 		end
@@ -591,8 +517,12 @@ local function GetRow(i)
 		GameTooltip:SetHyperlink(self._link)
 		GameTooltip:Show()
 	end)
-	row:SetScript("OnLeave", function()
+	row:SetScript("OnLeave", function(self)
+		self.glow:Hide()
 		GameTooltip:Hide()
+	end)
+	row:SetScript("OnHide", function(self)
+		self.glow:Hide()
 	end)
 
 	rows[i] = row
@@ -699,9 +629,10 @@ end
 
 --[[
 	Each band carries its row count, so a list running past the fold says how much waits below.
-	Counted first, since a band's header is placed before its rows.
+	Counted first, since a band's header is placed before its rows. Every second row is striped,
+	starting over under each heading. Off the frame, so Tests/Window-Skin.lua can read it.
 ]]
-local function RenderList()
+function UI:ListEntries()
 	local order = DisplayOrder()
 	local counts = {}
 	for _, entry in ipairs(order) do
@@ -728,7 +659,39 @@ local function RenderList()
 			out[#out + 1] = { sent = job }
 		end
 	end
+
+	local striped = false
+	for _, entry in ipairs(out) do
+		entry.striped = not entry.header and striped
+		striped = not entry.header and not striped
+	end
 	return out
+end
+
+-- Each rule under the name its options page gives it, in the order the line lists them.
+local HELD_BACK_RULES = {
+	{ reason = ns.Scanner.REJECT.LEVEL_GAP, name = L["OPTIONS_CONSUMABLE_GAP"] },
+	{ reason = ns.Scanner.REJECT.KEEP_IN_BAGS, name = L["OPTIONS_KEEP_IN_BAGS"] },
+	{ reason = ns.Scanner.REJECT.NEVER_GIVE, name = L["NEVER_GIVE_AWAY"] },
+}
+
+--[[
+	What the player's own rules kept off the list, so a missing potion doesn't read as a bug. Nil
+	when they kept nothing. Off the frame, so the tests can read it.
+]]
+function UI:HeldBackLine()
+	local counts = MatchList:HeldBack()
+	local parts = {}
+	for _, rule in ipairs(HELD_BACK_RULES) do
+		local count = counts[rule.reason] or 0
+		if count > 0 then
+			parts[#parts + 1] = L["HELD_BACK_REASON"]:format(count, rule.name)
+		end
+	end
+	if #parts == 0 then
+		return nil
+	end
+	return L["HELD_BACK"]:format(table.concat(parts, ", "))
 end
 
 local function ShowHeader(header, entry)
@@ -736,10 +699,10 @@ local function ShowHeader(header, entry)
 	header.text:ClearAllPoints()
 	if entry.rank == SENT_RANK then
 		header.check:Hide()
-		header.text:SetPoint("LEFT", 0, 0)
+		header.text:SetPoint("LEFT", ROW_INSET, 0)
 	else
 		header.check:Show()
-		header.text:SetPoint("LEFT", TICK_SIZE + HEADING_GAP, 0)
+		header.text:SetPoint("LEFT", ROW_INSET + TICK_SIZE + HEADING_GAP, 0)
 		local tickable, all = UI:SectionTick(entry.rank)
 		header.check:SetChecked(all)
 		if tickable > 0 then
@@ -818,7 +781,7 @@ function UI:Refresh()
 		header:Hide()
 	end
 
-	local list = RenderList()
+	local list = self:ListEntries()
 	local rowIndex, headerIndex = 0, 0
 	local y = 0
 
@@ -832,10 +795,10 @@ function UI:Refresh()
 			header:SetPoint("TOPLEFT", 0, -y)
 			ShowHeader(header, entry)
 		else
-			y = y + ROW_GAP
 			rowIndex = rowIndex + 1
 			local row = GetRow(rowIndex)
 			row:SetPoint("TOPLEFT", 0, -y)
+			row.stripe:SetShown(entry.striped)
 			row:Show()
 			if entry.sent then
 				ShowSentRow(row, entry.sent)
@@ -846,9 +809,17 @@ function UI:Refresh()
 		y = y + ROW_HEIGHT
 	end
 
-	-- Room under the last row for its field's glow.
-	window.contentHeight = y + FIELD_GLOW
-	window.content:SetSize(window.rowWidth or FRAME_WIDTH - ROW_INSET, math.max(1, y))
+	local heldBack = self:HeldBackLine()
+	window.heldBackText:SetShown(heldBack ~= nil)
+	if heldBack then
+		y = y + (#list > 0 and GROUP_GAP or 0)
+		window.heldBackText:SetPoint("TOPLEFT", ROW_INSET, -y)
+		window.heldBackText:SetText(heldBack)
+		y = y + ROW_HEIGHT
+	end
+
+	window.contentHeight = y
+	window.content:SetSize(LIST_WIDTH, math.max(1, y))
 	self:ScrollList(0)
 	window.emptyText:SetShown(#list == 0)
 	window.emptyHint:SetShown(#list == 0)

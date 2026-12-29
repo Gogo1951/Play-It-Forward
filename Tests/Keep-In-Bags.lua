@@ -85,6 +85,16 @@ test("a stack held back says why in the bag scan export", function()
 	equal(offered, 1, "one offered")
 end)
 
+test("the window's last line counts the stacks kept in the bags", function()
+	local ns = load()
+	Harness.Stub.SetBackpack({ potion(ns, 5), potion(ns, 3) })
+	ns.db.profile.keepInBags.POTION = 5
+	ns.visitMailbox()
+
+	equal(#ns.UI:Items(), 1, "one stack offered")
+	equal(ns.UI:HeldBackLine(), "Held back 1 by Keep in Bags.", "the other counted, and no rule with nothing held")
+end)
+
 test("another kind's amount leaves this one alone", function()
 	local ns = load()
 	Harness.Stub.SetBackpack({ potion(ns, 5), potion(ns, 3) })

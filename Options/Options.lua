@@ -17,7 +17,6 @@ local DiagnosticsStrings = ns.DiagnosticsStrings
 	      My Alts
 	      My Guilds
 	    Mail Message Text
-	    Badge of Generosity
 	    Profiles
 	    Feedback & Support
 	    Diagnostic Tools
@@ -41,7 +40,6 @@ function ns.RegisterOptionsPanels()
 	Kit.RegisterPanel("Alts", ns.BuildAltsOptions, L["TAB_ALTS"], "Recipients")
 	Kit.RegisterPanel("Guilds", ns.BuildGuildsOptions, L["TAB_GUILDS"], "Recipients")
 	Kit.RegisterPanel("Mail", ns.BuildMailOptions, L["TAB_MAIL_MESSAGE"])
-	Kit.RegisterPanel("Generosity", ns.BuildGenerosityOptions, L["BADGE_OF_GENEROSITY"])
 	-- The stock table arrives with its own localized name.
 	Kit.RegisterPanel("Profiles", ns.BuildProfilesOptions, ns.BuildProfilesOptions().name)
 	Kit.RegisterPanel("FeedbackSupport", ns.BuildFeedbackSupportOptions, L["OPTIONS_FEEDBACK"])

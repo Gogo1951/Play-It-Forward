@@ -2,13 +2,11 @@
 	Keeping the event log readable when a registered event is a firehose.
 
 	UI_ERROR_MESSAGE is registered because a mail refusal sometimes arrives as a red
-	error rather than as MAIL_FAILED, and CHAT_MSG_ADDON because that is how a nearby
-	player's Generosity totals reach us. Both carry vastly more traffic than that: every
-	combat error the client prints, and every other add-on's chatter in a city.
+	error rather than as MAIL_FAILED. It carries vastly more traffic than that: every
+	combat error the client prints.
 
-	Logged raw they evict the mailbox and /who entries the log exists to carry, out of a
-	buffer that holds 500. Excluded outright, the log can never show a refusal arriving
-	or a peer answering, which is exactly what a "why doesn't sharing work" report needs.
+	Logged raw it evicts the mailbox and /who entries the log exists to carry, out of a
+	buffer that holds 500. Excluded outright, the log can never show a refusal arriving.
 
 	So the filter keeps what the add-on acts on and counts the rest, classifying with the
 	live handlers' own tests.
@@ -72,25 +70,6 @@ test("a firing with nothing at the id position is logged verbatim", function()
 end)
 
 --[[
-	A prefix is no numeric id, so this event is gated instead: the live test is the one
-	Features/Generosity-Broadcast.lua opens its handler with.
-]]
-test("another add-on's chatter is counted and ours is kept", function()
-	local ns = load()
-	ns:StartEventLog()
-
-	ns:LogEvent("CHAT_MSG_ADDON", "DBM", "pull|10", "RAID", "Someone")
-	ns:LogEvent("CHAT_MSG_ADDON", "DBM", "pull|10", "RAID", "Someone")
-	ns:LogEvent("CHAT_MSG_ADDON", ns.ADDON_MESSAGE_PREFIX, "1|?", "YELL", "Giver")
-
-	equal(#ns.diagnostics.log, 1, "our own prefix reaches the buffer")
-	check(
-		ns:BuildEventLogReport():find("CHAT_MSG_ADDON%(another add%-on's message%) x2"),
-		"the rest is counted under one reason"
-	)
-end)
-
---[[
 	Bag traffic away from the window only marks the bags stale, so it is counted. The same event
 	with the window up arms the rescan that changes the list, so the log has to show it.
 ]]
@@ -119,6 +98,35 @@ test("a bag update that rescans the open window is logged in full", function()
 
 	equal(#ns.diagnostics.log, 1, "the firing that armed a rescan reached the buffer")
 	check(ns.diagnostics.log[1]:find("BAG_UPDATE(2)", 1, true), "verbatim")
+end)
+
+--[[
+	The roster event fires on every guild login, logout and note edit. Only one answering a roster the
+	add-on asked for, or this login's save, does anything.
+]]
+test("a guild roster update nothing waits on is counted, not logged", function()
+	local ns = load()
+	ns:StartEventLog()
+
+	for _ = 1, 30 do
+		ns:LogEvent("GUILD_ROSTER_UPDATE", false)
+	end
+
+	equal(#ns.diagnostics.log, 0, "nothing reached the buffer")
+	check(
+		ns:BuildEventLogReport():find("GUILD_ROSTER_UPDATE%(no roster waited on%) x30"),
+		"the traffic is one counted row"
+	)
+end)
+
+test("a guild roster update this login still waits on is logged in full", function()
+	local ns = load()
+	ns:StartEventLog()
+
+	ns.fire("PLAYER_LOGIN")
+	ns:LogEvent("GUILD_ROSTER_UPDATE", true)
+
+	equal(#ns.diagnostics.log, 1, "the firing that saves this login's roster reached the buffer")
 end)
 
 -- Stop keeps what was captured, so it can still be shown; switching the panel off releases it.

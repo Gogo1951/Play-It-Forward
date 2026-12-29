@@ -238,11 +238,16 @@ end
 	whole tail names no stat. Split at each "+N"; a half that still names nothing is retried with
 	its last word dropped, by position rather than spelling, so a translated "and" goes too.
 	Returns nil when nothing resolved, else the tokens and whether every half did.
+
+	STAT_TAIL is ASCII punctuation and spaces by number, since %p and %s can match half of a letter
+	outside English on some computers.
 ]]
+local STAT_TAIL = "[\33-\47\58-\64\91-\96\123-\126 \t\r\n]+$"
+
 local function SplitStats(text, names)
 	local parts = {}
 	for amount, stat in text:gmatch("%+(%d+)%s+([^%+]+)") do
-		parts[#parts + 1] = { tonumber(amount), (strtrim(stat):gsub("[%p%s]+$", "")) }
+		parts[#parts + 1] = { tonumber(amount), (strtrim(stat):gsub(STAT_TAIL, "")) }
 	end
 	if #parts < 2 then
 		return nil
@@ -250,7 +255,7 @@ local function SplitStats(text, names)
 	local out, any, complete = {}, false, true
 	for _, part in ipairs(parts) do
 		local name = part[2]:lower()
-		local token = names[name] or names[name:match("^(.-)%s+%S+$") or ""]
+		local token = names[name] or names[name:match("^(.-) +[^ ]+$") or ""]
 		if token then
 			out[token] = (out[token] or 0) + part[1]
 			any = true

@@ -74,3 +74,40 @@ test("a realm load drops a WoW Forever character and keeps one on another realm"
 	check(sv.profileKeys["Alt - Mankrik"] == "Default", "with its profile choice")
 	check(sv.profiles.Default ~= nil, "Default is never touched, though the dropped character used it")
 end)
+
+-- MIGRATION (remove after 2027-01-27)
+test("a window size saved by an older version is dropped from every profile", function()
+	local sv = {
+		char = {},
+		profileKeys = { ["Gogo Bank"] = "Default" },
+		profiles = {
+			Default = { windowSize = { width = 960, height = 640 }, showWelcome = false },
+			Raiding = { windowSize = { width = 800, height = 600 }, includeGear = false },
+		},
+	}
+	LoadWithSaved("Gogo Bank", sv)
+	check(sv.profiles.Default.windowSize == nil, "gone from Default")
+	check(sv.profiles.Raiding.windowSize == nil, "and from a profile not in use")
+	check(sv.profiles.Default.showWelcome == false, "Default's other settings stay")
+	check(sv.profiles.Raiding.includeGear == false, "and so do the other profile's")
+end)
+
+-- MIGRATION (remove after 2027-01-27)
+test("the Badge of Generosity's totals and switch saved by an older version are dropped", function()
+	local characters = { ["Gogo Bank"] = { name = "Gogo Bank" } }
+	local sv = {
+		char = {},
+		global = { stats = { gifts = 12, items = 40, itemLevels = 300, value = 9000 }, characters = characters },
+		profileKeys = { ["Gogo Bank"] = "Default" },
+		profiles = {
+			Default = { shareStats = false, showWelcome = false },
+			Raiding = { shareStats = true },
+		},
+	}
+	LoadWithSaved("Gogo Bank", sv)
+	check(sv.global.stats == nil, "the totals go")
+	check(sv.global.characters == characters, "saved characters stay")
+	check(sv.profiles.Default.shareStats == nil, "the switch goes from Default")
+	check(sv.profiles.Raiding.shareStats == nil, "and from a profile not in use")
+	check(sv.profiles.Default.showWelcome == false, "Default's other settings stay")
+end)

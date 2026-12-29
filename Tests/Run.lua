@@ -10,11 +10,25 @@ package.path = here .. "/?.lua;" .. package.path
 
 ADDON_ROOT = here:match("^(.*)/[^/]*$") or "."
 
+-- The game's upper and lower can change bytes over 127, which breaks a name outside English: so do these.
+local upper, lower = string.upper, string.lower
+function string.upper(text)
+	return (upper(text):gsub("[\224-\246\248-\254]", function(byte)
+		return string.char(byte:byte() - 32)
+	end))
+end
+function string.lower(text)
+	return (lower(text):gsub("[\192-\214\216-\222]", function(byte)
+		return string.char(byte:byte() + 32)
+	end))
+end
+
 local Harness = require("Harness")
 
 require("Mailbox-Gate")
 require("Delivery-Refresh")
 require("Status-Line")
+require("Print-Lines")
 require("Distribution-Window")
 require("Recipient-Tooltip")
 require("Alts")
@@ -37,6 +51,7 @@ require("Level-Band")
 require("Options-Values")
 require("Options-Open")
 require("Mail-Contents")
+require("Mail-Editor")
 require("Item-Rules")
 require("Consumable-Rules")
 require("Consumable-Kinds")
@@ -48,9 +63,6 @@ require("Fallback-Search")
 require("Weapon-Rules")
 require("Armor-Proficiency")
 require("Event-Log-Noise")
-require("Giving-Tally")
-require("Generosity-Broadcast")
-require("Generosity-Tooltip")
 require("Mists")
 require("Spec-Choices")
 require("Alts-And-Guilds")

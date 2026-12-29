@@ -94,19 +94,19 @@ function UI:StatusLine()
 	end
 	if waiting > 0 then
 		if not self:HasSearched() then
-			return L["STATUS_START"]:format(waiting)
+			return ns.CountText(waiting, L["STATUS_START_ONE"], L["STATUS_START"])
 		end
 		local remaining = ns.Who:Remaining()
 		if remaining > 0 then
-			return L["STATUS_MORE"]:format(remaining)
+			return ns.CountText(remaining, L["STATUS_MORE_ONE"], L["STATUS_MORE"])
 		end
-		return L["STATUS_DONE"]:format(waiting)
+		return ns.CountText(waiting, L["STATUS_DONE_ONE"], L["STATUS_DONE"])
 	end
 	if ready > 0 then
 		if not ns.AtMailbox() then
-			return L["STATUS_AWAY"]:format(ready)
+			return ns.CountText(ready, L["STATUS_AWAY_ONE"], L["STATUS_AWAY"])
 		end
-		return L["STATUS_READY"]:format(ready)
+		return ns.CountText(ready, L["STATUS_READY_ONE"], L["STATUS_READY"])
 	end
 	if not (ns.db and ns.db.profile.disenchantUnmatched) then
 		for _, item in ipairs(MatchList:Items()) do

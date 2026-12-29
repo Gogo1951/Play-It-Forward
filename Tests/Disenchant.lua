@@ -3,8 +3,7 @@
 
 	Gear nobody can use -- the Kept rows -- goes to one of your own characters to disenchant,
 	chosen per realm cluster and faction and saved on that character's entry. It only ever takes
-	what nobody else could, never a consumable, never a row the player kept, and mail to it adds
-	nothing to the Generosity totals, like mail to any of your characters.
+	what nobody else could, never a consumable, never a row the player kept.
 ]]
 
 local Harness = require("Harness")
@@ -134,7 +133,7 @@ test("with Disenchant on, kept gear is ready to send instead", function()
 	local ns = load()
 	withEnchanter(ns)
 	atMailbox(ns, { lowLevelPlate() })
-	equal(ns.UI:StatusLine(), ns.L["STATUS_READY"]:format(1), "Distribute is the next step")
+	equal(ns.UI:StatusLine(), ns.L["STATUS_READY_ONE"]:format(1), "Distribute is the next step")
 end)
 
 test("the tab counts kept gear only while Disenchant has an enchanter", function()
@@ -191,17 +190,6 @@ test("a Keep Item stands, and the picker offers the enchanter back", function()
 	equal(offered and offered.name, "Dusty", "the picker lists the enchanter")
 	ns.UI:PickerSelect(item, { pick = offered })
 	equal(item.recipient and item.recipient.name, "Dusty", "and picking it sends it there")
-end)
-
-test("mail to the enchanter adds nothing to the Generosity totals", function()
-	local ns = load()
-	withEnchanter(ns)
-	atMailbox(ns, { lowLevelPlate() })
-	Stub.sent = {}
-	ns.UI:Distribute()
-	ns.fire("MAIL_SUCCESS")
-	equal(Stub.sent[1] and Stub.sent[1].recipient, "Dusty", "mailed to the enchanter")
-	equal(ns.db.global.stats.gifts, 0, "not counted as a gift")
 end)
 
 -- The gift letter is for strangers: "Hit Return and it'll find a new home" is wrong advice for dust.

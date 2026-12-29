@@ -57,12 +57,6 @@ ns.DIAGNOSTIC_API_CHECKS = {
 			return type(C_Item) == "table" and type(C_Item.GetItemInfo) == "function"
 		end,
 	},
-	{
-		"C_Item.IsEquippableItem",
-		function()
-			return type(C_Item) == "table" and type(C_Item.IsEquippableItem) == "function"
-		end,
-	},
 	-- Both halves of ns.GetItemStats: only WoW Forever ships C_Item.GetItemStats.
 	{
 		"C_Item.GetItemStats",
@@ -654,52 +648,6 @@ ns.DIAGNOSTIC_API_CHECKS = {
 		end,
 	},
 	--[[
-		The Given Away broadcast in Features/Generosity-Broadcast.lua. Every target ships
-		C_ChatInfo, so a FAIL means sharing cannot register or send at all.
-	]]
-	{
-		"C_ChatInfo.SendAddonMessage",
-		function()
-			return type(C_ChatInfo) == "table" and type(C_ChatInfo.SendAddonMessage) == "function"
-		end,
-	},
-	{
-		"C_ChatInfo.RegisterAddonMessagePrefix",
-		function()
-			return type(C_ChatInfo) == "table" and type(C_ChatInfo.RegisterAddonMessagePrefix) == "function"
-		end,
-	},
-	--[[
-		Load-bearing for sharing, not display: ns.AtRest gates every send and the tooltip block on it,
-		and answers false when the API is missing, so a FAIL here means sharing is off everywhere.
-	]]
-	{
-		"IsResting",
-		function()
-			return type(IsResting) == "function"
-		end,
-	},
-	--[[
-		The client's own money formatter, which renders the coin icons in the Generosity block.
-		ns.MoneyString falls back to a plain "Xg Ys Zc" without it, so this failing is cosmetic --
-		but a fallback nothing reports is a fallback nobody knows they took.
-	]]
-	{
-		"Money formatting for the Generosity totals",
-		function()
-			if type(GetCoinTextureString) == "function" then
-				return true, "via GetCoinTextureString, with coin icons"
-			end
-			return false, "falling back to a plain gold/silver/copper string"
-		end,
-	},
-	{
-		"C_XMLUtil.GetTemplateInfo",
-		function()
-			return type(C_XMLUtil) == "table" and type(C_XMLUtil.GetTemplateInfo) == "function"
-		end,
-	},
-	--[[
 		Where /pif actually lands. The failing case is silent by design -- the panel opens, just as
 		a standalone window rather than the add-on's page in the Options interface.
 
@@ -726,44 +674,8 @@ ns.DIAGNOSTIC_API_CHECKS = {
 		end,
 	},
 	--[[
-		The Generosity tooltip block: the unit post-call, the older script hook, and the secret check before both.
-		The tell Features/Generosity-Tooltip.lua picks the post-call by: the Classic clients ship
-		TooltipDataProcessor but still run GameTooltip on the legacy scripts. A FAIL is a route.
-	]]
-	{
-		"GameTooltip:GetPrimaryTooltipData",
-		function()
-			return type(GameTooltip) == "table" and type(GameTooltip.GetPrimaryTooltipData) == "function"
-		end,
-	},
-	{
-		"TooltipDataProcessor.AddTooltipPostCall",
-		function()
-			return type(TooltipDataProcessor) == "table" and type(TooltipDataProcessor.AddTooltipPostCall) == "function"
-		end,
-	},
-	{
-		"Enum.TooltipDataType.Unit",
-		function()
-			return type(Enum) == "table" and type(Enum.TooltipDataType) == "table" and Enum.TooltipDataType.Unit ~= nil
-		end,
-	},
-	{
-		"GameTooltip OnTooltipSetUnit script (legacy)",
-		function()
-			return type(GameTooltip) == "table" and GameTooltip:HasScript("OnTooltipSetUnit") == true
-		end,
-	},
-	{
-		"C_Secrets.ShouldUnitIdentityBeSecret",
-		function()
-			return type(C_Secrets) == "table" and type(C_Secrets.ShouldUnitIdentityBeSecret) == "function"
-		end,
-	},
-	--[[
-		The check Features/Generosity-Broadcast.lua runs before reading another add-on's message,
-		and the event log before writing an argument as text. A FAIL is a route: a client without it
-		hands over no secret values.
+		The check the event log runs before writing an argument as text. A FAIL is a route: a client
+		without it hands over no secret values.
 	]]
 	{
 		"issecretvalue",
@@ -901,6 +813,20 @@ ns.DIAGNOSTIC_API_CHECKS = {
 		"C_Timer.NewTimer",
 		function()
 			return type(C_Timer) == "table" and type(C_Timer.NewTimer) == "function"
+		end,
+	},
+	-- The half-second recheck behind the count on the mailbox tab (Features/UI-Mailbox-Tab.lua).
+	{
+		"C_Timer.NewTicker",
+		function()
+			return type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function"
+		end,
+	},
+	-- The {name} in a letter, and the name in the returned-gift chat line.
+	{
+		"Ambiguate",
+		function()
+			return type(Ambiguate) == "function"
 		end,
 	},
 }
@@ -1163,6 +1089,15 @@ local function JobRecipient(job)
 	return job and tostring(job.recipient) or "none"
 end
 
+-- A window button's label and whether it takes a press.
+local function ButtonState(button)
+	return string.format(
+		"%s, %s",
+		ns.DiagnosticShownText(button:GetText()),
+		button:IsEnabled() and "enabled" or "disabled"
+	)
+end
+
 --[[
 	Answers "the window never opened" and "Distribute did nothing": whether the add-on believes
 	the mailbox is open, whether it believes there is anything to give, and where a mail run
@@ -1195,6 +1130,18 @@ function ns:BuildMailboxReport()
 	local frame = ns.UI and ns.UI.frame
 	lines[#lines + 1] = "window built = " .. tostring(frame ~= nil)
 	lines[#lines + 1] = "window shown = " .. tostring(frame ~= nil and frame:IsShown() == true)
+	--[[
+		Nothing is matched until Find Recipients is pressed, so a full list with no names on it can be
+		the window working. The two buttons and the status line print as the player sees them, since
+		a grayed button reads as a broken one.
+	]]
+	lines[#lines + 1] = "Find Recipients pressed since the window opened = " .. tostring(ns.UI:IsMatching())
+	lines[#lines + 1] = "a search has gone out since the window opened = " .. tostring(ns.UI:HasSearched())
+	if frame then
+		lines[#lines + 1] = "Find Recipients button = " .. ButtonState(frame.findButton)
+		lines[#lines + 1] = "Distribute button = " .. ButtonState(frame.distributeButton)
+	end
+	lines[#lines + 1] = "status line = " .. ns.DiagnosticShownText(ns.UI:StatusLine())
 	-- The tab on the mailbox's edge: up at every mailbox, lit while the window is.
 	lines[#lines + 1] = "mailbox tab wanted = " .. tostring(ns.UI:WantsMailboxTab())
 	-- Blizzard's mail window, or TSM's in its place, found by the file that made it.
@@ -1209,7 +1156,7 @@ function ns:BuildMailboxReport()
 	lines[#lines + 1] = "mailbox tab menu shown = " .. tostring(ns.UI:MailboxTabMenuShown())
 	lines[#lines + 1] = ""
 
-	local byState, holding, ticked = {}, 0, 0
+	local byState, holding, ticked, unticked = {}, 0, 0, 0
 	local items = ns.MatchList:Items()
 	for _, item in ipairs(items) do
 		local state = item.state or "unscored"
@@ -1219,6 +1166,9 @@ function ns:BuildMailboxReport()
 		end
 		if item.send and item.recipient then
 			ticked = ticked + 1
+		end
+		if not item.send then
+			unticked = unticked + 1
 		end
 	end
 	lines[#lines + 1] = string.format(
@@ -1230,6 +1180,19 @@ function ns:BuildMailboxReport()
 	)
 	lines[#lines + 1] = "items holding a recipient = " .. holding
 	lines[#lines + 1] = "items ticked to send = " .. ticked
+	-- Never searched for: an untick is the player's keep.
+	lines[#lines + 1] = "items unticked = " .. unticked
+	-- What the player's own rules kept off the list at the last scan, by Bag Scan's reason codes.
+	local heldBack, reject = ns.MatchList:HeldBack(), ns.Scanner.REJECT
+	lines[#lines + 1] = string.format(
+		"kept off the list at the last scan = %s %d, %s %d, %s %d",
+		reject.LEVEL_GAP,
+		heldBack[reject.LEVEL_GAP] or 0,
+		reject.KEEP_IN_BAGS,
+		heldBack[reject.KEEP_IN_BAGS] or 0,
+		reject.NEVER_GIVE,
+		heldBack[reject.NEVER_GIVE] or 0
+	)
 	--[[
 		Kept gear is mailed only while Disenchant Unmatched Gear has a character to mail it to, so
 		whether a list of nothing but Kept rows sends anything turns on these two reads.
@@ -1259,25 +1222,42 @@ function ns:BuildMailboxReport()
 	lines[#lines + 1] = "mail run active = " .. tostring(mailer:IsRunning() == true)
 	lines[#lines + 1] = "mail run busy = " .. tostring(mailer.busy == true)
 	lines[#lines + 1] = "mail run queue = " .. #mailer.queue
+	-- The last run's, until the next one starts. Skipped is items that moved in the bags.
+	lines[#lines + 1] = string.format(
+		"mail run sent = %d of %d, %d skipped",
+		mailer._done or 0,
+		mailer._total or 0,
+		mailer._skipped or 0
+	)
 	lines[#lines + 1] = "mail run errors in a row = " .. tostring(mailer.errors)
+	lines[#lines + 1] = "Stop pressed, waiting on the letter in hand = " .. tostring(mailer:StopRequested() == true)
+	lines[#lines + 1] = "last run ended by Stop = " .. tostring(mailer:Stopped() ~= nil)
 	lines[#lines + 1] = "sending to = " .. JobRecipient(mailer.busy and mailer._current or nil)
-	lines[#lines + 1] = "awaiting a late result for = " .. JobRecipient(mailer._awaiting)
+	-- While it holds, Distribute answers only with "still sending".
+	lines[#lines + 1] = string.format(
+		"awaiting a late result for = %s, holding Distribute back for %ds more",
+		JobRecipient(mailer._awaiting),
+		math.ceil(mailer:HoldLeft())
+	)
 	lines[#lines + 1] = "settling a refusal for = " .. JobRecipient(mailer._settling)
+	lines[#lines + 1] = "item attached on the Send Mail panel = "
+		.. ns.DiagnosticShownText(GetSendMailItem and GetSendMailItem(1) or "none")
 	lines[#lines + 1] =
 		string.format("money = %d copper, postage per mail = %d copper", GetMoney() or 0, mailer.MAIL_COST)
 	--[[
 		Answers "a gift came back and nothing said so": the returned-gift line in
-		Features/UI-Mailbox.lua knows a gift by its subject, the current one or the stock one, so a
-		subject changed since it was sent goes unnamed. Headers only, so nothing is marked read.
+		Features/UI-Mailbox.lua knows a gift by its subject (Distributor:IsGiftSubject), the current one
+		built for that name and item or the stock one, so a subject changed since it was sent goes
+		unnamed. Headers and links only, so nothing is marked read.
 	]]
 	if ns.AtMailbox() and GetInboxNumItems and GetInboxHeaderInfo then
-		local subjects = { [ns.Distributor:BuildSubject()] = true, [ns.L["MAIL_SUBJECT"]] = true }
 		local count, returned, gifts = (GetInboxNumItems()) or 0, 0, 0
 		for index = 1, count do
 			local _, _, sender, subject, _, _, _, hasItem, _, wasReturned = GetInboxHeaderInfo(index)
 			if wasReturned then
 				returned = returned + 1
-				if hasItem and sender and subject and subjects[subject] then
+				local link = hasItem and GetInboxItemLink(index, 1)
+				if link and sender and subject and mailer:IsGiftSubject(subject, sender, link) then
 					gifts = gifts + 1
 				end
 			end
@@ -1483,6 +1463,45 @@ end
 -- Recipient Roster Export
 --------------------------------------------------------------------------------
 
+--[[
+	One line per recorded character, for "my alt is never offered anything": whether mail reaches it
+	from here, its My Alts tick, and the specs and gear levels it is judged by. Read now, where the
+	counts above it are the last search's.
+]]
+local function AppendAlts(lines)
+	local characters = ns.db and ns.db.global.characters or {}
+	local _, mailable = ns.Alts:DisenchantChoices()
+	local current = ns.QualifyPlayerName(ns.PlayerName())
+	local keys = {}
+	for key in pairs(characters) do
+		keys[#keys + 1] = key
+	end
+	table.sort(keys)
+	for _, key in ipairs(keys) do
+		local alt = characters[key]
+		local standing = (key == current and "this character")
+			or (not mailable[key] and "out of mail's reach from here")
+			or (not ns.Alts:Included(alt) and "unticked on My Alts")
+			or "offered"
+		local specs = {}
+		for spec in pairs(ns.Alts:SpecsFor(alt)) do
+			specs[#specs + 1] = spec
+		end
+		table.sort(specs)
+		local low, high = ns.Alts:LevelRange(alt)
+		lines[#lines + 1] = string.format(
+			"  %s: %s %s, %s; specs %s; gear levels %d to %s.",
+			key,
+			tostring(alt.class),
+			tostring(alt.level),
+			standing,
+			#specs > 0 and table.concat(specs, ", ") or "NONE, offered no gear",
+			low,
+			high == math.huge and "any" or tostring(high)
+		)
+	end
+end
+
 -- A thin roster is usually unresolvable class tokens, not an empty realm.
 function ns:BuildRosterReport()
 	local lines = { GetClientHeader(), "" }
@@ -1520,12 +1539,16 @@ function ns:BuildRosterReport()
 
 	local stats = ns.Who:ResultStats()
 	lines[#lines + 1] = string.format(
-		"Who results seen %d, kept %d, of which %d from a connected realm. Dropped %d for an unreadable class.",
+		"Who results seen %d, %d of them from a connected realm. Kept %d, %d of those ranked as guildmates. Dropped %d for an unreadable class.",
 		stats.seen,
-		stats.seen - stats.unknownClass,
 		stats.connectedRealm,
+		stats.seen - stats.unknownClass - stats.otherFaction - stats.ignoredGuild,
+		stats.guildmates,
 		stats.unknownClass
 	)
+	if stats.ignoredGuild > 0 then
+		lines[#lines + 1] = string.format("Dropped %d you unticked on My Guilds.", stats.ignoredGuild)
+	end
 	-- Conditional like the cap row below: only Forever answers /who with the other faction.
 	if stats.otherFaction > 0 then
 		lines[#lines + 1] =
@@ -1560,6 +1583,12 @@ function ns:BuildRosterReport()
 			.. string.format(" %d skipped, already answered by a query that came back under the cap.", stats.exhausted)
 	end
 	lines[#lines + 1] = searchLine
+	-- The plan clears once no gift is searching; a Rescan for Better Match searches for its one row instead.
+	lines[#lines + 1] = string.format(
+		"  Gifts still searching: %d. Rescan for Better Match running: %s.",
+		ns.MatchSearch.SearchingGifts(),
+		tostring(ns.Who.targeted == true)
+	)
 
 	--[[
 		Why a press of Find Recipients did nothing visible. A query still out, the throttle, a
@@ -1614,9 +1643,10 @@ function ns:BuildRosterReport()
 	]]
 	local guild = ns.Guild:Stats()
 	lines[#lines + 1] = string.format(
-		"Guild: in a guild %s, roster request waiting %s.",
+		"Guild: in a guild %s, roster request waiting %s, this login's roster still to be saved %s.",
 		tostring(IsInGuild and IsInGuild() and true or false),
-		tostring(ns.Guild:Pending())
+		tostring(ns.Guild:Pending()),
+		tostring(ns.Guild:AwaitingLoginSave())
 	)
 	if guild.rows > 0 then
 		-- Reads the window off ns.Guild rather than naming it here, which would drift the day it changes.
@@ -1632,10 +1662,11 @@ function ns:BuildRosterReport()
 		)
 	end
 
-	-- The Recipients panel's ordering switches, which reorder everything below without dropping anybody.
+	-- The Recipients panel's switches. Send to Strangers and the warlock rule drop people; the rest only reorder.
 	local recipientsProfile = ns.db and ns.db.profile or {}
 	lines[#lines + 1] = string.format(
-		"Recipients: prioritize alts %s, guilds %s, level-appropriate zones %s, outside instances %s; ignore summoner warlocks %s (%d instance names known).",
+		"Recipients: send to strangers %s; prioritize alts %s, guilds %s, level-appropriate zones %s, outside instances %s; ignore summoner warlocks %s (%d instance names known).",
+		tostring(ns.Matcher:SendsToStrangers()),
 		tostring(recipientsProfile.prioritizeAlts ~= false),
 		tostring(recipientsProfile.prioritizeGuilds ~= false),
 		tostring(recipientsProfile.prioritizeLevelingZones ~= false),
@@ -1658,6 +1689,7 @@ function ns:BuildRosterReport()
 		alts.otherFaction,
 		alts.excluded
 	)
+	AppendAlts(lines)
 	-- Who Kept gear is mailed to, of the characters in reach here; nobody when none is picked.
 	local enchanterKey = ns.Alts:Disenchanter()
 	lines[#lines + 1] = string.format(
@@ -1698,8 +1730,9 @@ function ns:BuildRosterReport()
 	for key, entry in pairs(saved) do
 		savedCount = savedCount + 1
 		local usable, why = ns.Guild:Usable(entry)
-		local standing = key == ns.Guild:CurrentKey() and "current, read live"
-			or (usable and "read" or ("skipped, " .. tostring(why)))
+		-- The guild this character is in goes through the same Usable test: unticked, it offers nobody.
+		local standing = (key == ns.Guild:CurrentKey() and "current, " or "")
+			.. (usable and "read" or ("skipped, " .. tostring(why)))
 		if ns.Guild:ByNameOnly(entry) then
 			lines[#lines + 1] = string.format(
 				"  Saved guild %s: added by name, no roster; %s.",
@@ -1974,128 +2007,79 @@ local function AppendMessage(lines, label, text, max, written)
 	lines[#lines + 1] = ns.DiagnosticShownText(text)
 end
 
+--[[
+	The longest player and item name on hand, for a letter's {name} and {item}: a letter that fits as
+	typed can still be cut once they are filled in. The Mail Message Text preview's sample gift
+	stands in for either while the roster or the list is empty.
+]]
+local function LongestGift()
+	local mailer = ns.Distributor
+	local name, item
+	for _, people in pairs(ns.MatchList:Pools()) do
+		for _, person in ipairs(people) do
+			-- As the letter writes it, without a realm.
+			local short = Ambiguate(person.name, "short")
+			if #short > #(name or "") then
+				name = short
+			end
+		end
+	end
+	for _, row in ipairs(ns.MatchList:Items()) do
+		if #(row.name or "") > #(item or "") then
+			item = row.name
+		end
+	end
+	return {
+		name = name or mailer.SAMPLE_NAME,
+		item = item or (C_Item.GetItemInfo(mailer.SAMPLE_ITEM)) or tostring(mailer.SAMPLE_ITEM),
+	}
+end
+
+-- One of the player's letters (Distributor.LETTERS), {name} and {item} filled in for gift.
+local function AppendLetter(lines, whose, letter, gift)
+	local mailer = ns.Distributor
+	local subject = mailer:CustomText(letter.subject)
+	local body = mailer:CustomText(letter.body)
+	subject = subject and mailer:FillTokens(subject, gift)
+	body = body and mailer:FillTokens(body, gift)
+	if subject then
+		AppendMessage(lines, whose .. " subject", mailer:BuildSubject(gift), mailer.SUBJECT_MAX, subject)
+	else
+		lines[#lines + 1] = whose .. " subject: none, the stock subject is sent"
+	end
+	-- A custom body is cut short of the cap to leave room for the footer that follows it.
+	if body then
+		AppendMessage(
+			lines,
+			whose .. " body, with the footer",
+			mailer:BuildBody(gift),
+			mailer.BODY_MAX,
+			body .. "\n\n" .. ns.L["MAIL_POWERED_BY"]
+		)
+	else
+		lines[#lines + 1] = whose .. " body: none, the stock body is sent"
+	end
+end
+
 -- The stock copy in this locale, then what the player wrote on the Mail Message Text panel, as it is sent.
 function ns:BuildMailPreviewReport()
 	local lines = { GetClientHeader(), "" }
 	local mailer = ns.Distributor
 	AppendMessage(lines, "stock subject", ns.L["MAIL_SUBJECT"], mailer.SUBJECT_MAX)
 	AppendMessage(lines, "stock body", ns.L["MAIL_BODY"], mailer.BODY_MAX)
-
-	local subject, body = mailer:CustomText("mailSubject"), mailer:CustomText("mailBody")
-	if subject then
-		AppendMessage(lines, "your subject", mailer:BuildSubject(), mailer.SUBJECT_MAX, subject)
-	else
-		lines[#lines + 1] = "your subject: none, the stock subject is sent"
-	end
-	-- A custom body is cut short of the cap to leave room for the footer that follows it.
-	if body then
-		AppendMessage(
-			lines,
-			"your body, with the footer",
-			mailer:BuildBody(),
-			mailer.BODY_MAX,
-			body .. "\n\n" .. ns.L["MAIL_POWERED_BY"]
-		)
-	else
-		lines[#lines + 1] = "your body: none, the stock body is sent"
-	end
-	return table.concat(lines, "\n")
-end
-
---------------------------------------------------------------------------------
--- Given Away Sharing
---------------------------------------------------------------------------------
-
---[[
-	Answers "why don't I see anyone": are we sharing, did the prefix register, what are our own
-	totals, which tooltip hook drew the block, where the send throttles stand, what the last send
-	answered, and who nearby have we heard from and how long ago.
-]]
-function ns:BuildGenerosityReport()
-	local lines = { GetClientHeader(), "" }
-
-	local sharing = (ns.db and ns.db.profile.shareStats) and true or false
-	lines[#lines + 1] = "shareStats = " .. tostring(sharing)
-	--[[
-		Usually the answer. Sharing is town-only, so a player asking why nobody shows up is most often
-		standing somewhere they are not resting; printed second, right under the setting itself.
-	]]
-	lines[#lines + 1] = "resting (in a city or inn, required to send) = " .. tostring(ns.AtRest())
+	local gift = LongestGift()
 	lines[#lines + 1] = string.format(
-		"prefix %q registered = %s",
-		ns.ADDON_MESSAGE_PREFIX,
-		tostring((ns.Generosity and ns.Generosity.prefixRegistered) or false)
+		"{name} and {item} filled in with the longest on hand: %s, %s",
+		gift.name,
+		ns.DiagnosticShownText(gift.item)
 	)
+	AppendLetter(lines, "your", mailer.LETTERS.EVERYONE, gift)
 
-	local gifts, items, itemLevels, value = ns.Generosity:Get()
-	lines[#lines + 1] =
-		string.format("my totals: gifts=%d items=%d itemLevels=%d value=%d", gifts, items, itemLevels, value)
-	--[[
-		The key a broadcast of ours is recognized by when it comes back, the same one the handler
-		builds. Your own name in the list below means the two did not match.
-	]]
-	lines[#lines + 1] = "my identity key = " .. tostring(ns.QualifyPlayerName(ns.PlayerName()))
-	lines[#lines + 1] = ""
-
-	--[[
-		Which unit-tooltip hook this client took, and whether the secret-identity check it runs
-		first exists here. Either missing means no block on anybody's tooltip.
-	]]
-	lines[#lines + 1] = "tooltip hook = " .. tostring(ns.Generosity.tooltipHook or "none installed")
-	lines[#lines + 1] = "C_Secrets.ShouldUnitIdentityBeSecret present = "
-		.. tostring(type(C_Secrets) == "table" and type(C_Secrets.ShouldUnitIdentityBeSecret) == "function")
-
-	--[[
-		The throttles, as they stand. A broadcast refused by the interval and one never sent look the
-		same from outside, and a ping is answered by a broadcast, so the interval covers both.
-	]]
-	local now = GetTime()
-	local function Since(stamp)
-		return (stamp or 0) > 0 and string.format("%ds ago", math.floor(now - stamp)) or "never"
-	end
-	local lastBroadcast = ns.Generosity:LastSends()
-	lines[#lines + 1] = "last broadcast = " .. Since(lastBroadcast)
-	lines[#lines + 1] = string.format(
-		"next broadcast allowed in = %ds",
-		math.max(0, math.ceil(ns.Generosity.BROADCAST_MIN_INTERVAL - (now - lastBroadcast)))
-	)
-	lines[#lines + 1] = "last hover ping sent = " .. Since(ns.Generosity:LastHoverPing())
-	--[[
-		What the client said to the last send, broadcast or ping. A refused channel comes back here
-		rather than as an error, and the send is otherwise fire-and-forget.
-	]]
-	local result = ns.Generosity.lastSendResult
-	lines[#lines + 1] = "last send answered = "
-		.. (
-			result and string.format("ok=%s result=%s", tostring(result.ok), tostring(result.result))
-			or "nothing sent yet"
-		)
-	lines[#lines + 1] = ""
-
-	local peers = ns.Generosity:AllPeers()
-	local names = {}
-	for key in pairs(peers) do
-		names[#names + 1] = key
-	end
-	table.sort(names)
-	if #names == 0 then
-		lines[#lines + 1] = "no nearby players heard from yet"
-	else
-		lines[#lines + 1] = string.format("%d nearby player(s) heard from:", #names)
-		for _, key in ipairs(names) do
-			local peer = peers[key]
-			local age = math.floor(now - (peer.t or now))
-			lines[#lines + 1] = string.format(
-				"  %s: gifts=%d items=%d itemLevels=%d value=%d (%ds ago%s)",
-				key,
-				peer.gifts,
-				peer.items,
-				peer.itemLevels,
-				peer.value,
-				age,
-				age > ns.Generosity.PEER_MAX_AGE and ", expired, the tooltip treats them as unheard" or ""
-			)
-		end
+	local choice = ns.db and ns.db.profile.guildLetter
+	lines[#lines + 1] = "letter to guildmates = " .. tostring(choice)
+	if choice == "OWN" then
+		gift.guild = true
+		AppendLetter(lines, "guildmates'", mailer.LETTERS.GUILD, gift)
 	end
 	return table.concat(lines, "\n")
 end
@@ -2126,13 +2110,6 @@ function ns:BuildDisplayContextReport()
 	else
 		lines[#lines + 1] = "Saved window position: none, the window anchors to the mailbox"
 	end
-	local savedSize = ns.db and ns.db.profile.windowSize
-	if savedSize and savedSize.width then
-		lines[#lines + 1] =
-			string.format("Saved window size: %d x %d", math.floor(savedSize.width), math.floor(savedSize.height or 0))
-	else
-		lines[#lines + 1] = "Saved window size: none, the window opens at its default size"
-	end
 
 	local frame = ns.UI and ns.UI.frame
 	if frame then
@@ -2160,7 +2137,8 @@ end
 	from the add-on's own data, so a stat, class, spec or area added there gets its row without an edit
 	here. Classes are every one either faction can roll on this client, since the faction gate is
 	not known at load. The one spell named by ID, Disenchant, is read straight from the client's
-	spell data, and the add-on names no items by ID, so no row waits on a load.
+	spell data. The one item named by ID, the Mail Message Text preview's sample gift, loads late, so
+	its row carries a request.
 ]]
 local function UiLabel(constant)
 	return {
@@ -2211,6 +2189,18 @@ ns.DIAGNOSTIC_NAME_LOOKUPS = {
 		lookup = function()
 			local name = ns.DisenchantName()
 			return name ~= "" and name or nil
+		end,
+	},
+	-- What {item} reads as in the Mail Message Text preview.
+	{
+		constant = "Distributor.SAMPLE_ITEM",
+		kind = "item",
+		id = ns.Distributor.SAMPLE_ITEM,
+		lookup = function()
+			return (C_Item.GetItemInfo(ns.Distributor.SAMPLE_ITEM))
+		end,
+		request = function()
+			C_Item.RequestLoadItemDataByID(ns.Distributor.SAMPLE_ITEM)
 		end,
 	},
 }
@@ -2491,14 +2481,6 @@ ns.DIAGNOSTIC_REPORTS_OWN = {
 			end,
 		},
 		{
-			id = "generosity",
-			title = "Given Away Sharing",
-			description = "Whether you are sharing and resting, your own totals, and every nearby player you have heard from.",
-			build = function()
-				return ns:BuildGenerosityReport()
-			end,
-		},
-		{
 			id = "display",
 			title = "Display Context",
 			description = "Shows your screen size, UI scale and the mail window's saved position.",
@@ -2555,7 +2537,8 @@ ns.DIAGNOSTIC_REPORTS_OWN = {
 	live handler's own test, called rather than restated, so the log never lies about what fired.
 	UI_ERROR_MESSAGE (Features/Mail-Sender.lua) carries every red combat error, and a mail refusal
 	among them; GET_ITEM_INFO_RECEIVED (Features/Match-List.lua) fires for every item the client
-	loads, and rescans the open window for some.
+	loads, and rescans the open window for some, or repaints the letter preview for its one sample item
+	(Options/Options-Mail.lua).
 ]]
 ns.DIAGNOSTIC_MESSAGE_EVENTS = {
 	UI_ERROR_MESSAGE = {
@@ -2567,28 +2550,38 @@ ns.DIAGNOSTIC_MESSAGE_EVENTS = {
 	GET_ITEM_INFO_RECEIVED = {
 		id = 1, -- (itemID, success)
 		correlates = function(itemID, success)
-			return ns.MatchList:WouldRescanItem(itemID, success)
+			return itemID == ns.Distributor.SAMPLE_ITEM or ns.MatchList:WouldRescanItem(itemID, success)
 		end,
 	},
 }
 
 --[[
-	The firehoses with no numeric id. CHAT_MSG_ADDON (Features/Generosity-Broadcast.lua) carries
-	every add-on's chatter, and only our prefix is ours. BAG_UPDATE (Features/Match-List.lua) is
-	signal exactly when it arms a rescan of the open window or a waiting mailbox; otherwise it only
-	marks the bags stale.
+	The firehoses with no numeric id. BAG_UPDATE (Features/Match-List.lua) is signal exactly when it
+	arms a rescan of the open window; otherwise it only marks the bags stale. GUILD_ROSTER_UPDATE
+	(Features/Recipients-Guild.lua) fires on every guild login, logout and note edit, and is signal
+	only while a roster is waited on.
 ]]
 ns.DIAGNOSTIC_GATED_EVENTS = {
-	CHAT_MSG_ADDON = {
-		reason = "another add-on's message",
-		acts = function(prefix)
-			return prefix == ns.ADDON_MESSAGE_PREFIX
-		end,
-	},
 	BAG_UPDATE = {
 		reason = "bags marked stale, no rescan",
 		acts = function()
 			return ns.MatchList:WouldRescan()
 		end,
 	},
+	GUILD_ROSTER_UPDATE = {
+		reason = "no roster waited on",
+		acts = function()
+			return ns.Guild:Pending() or ns.Guild:AwaitingLoginSave()
+		end,
+	},
 }
+
+--------------------------------------------------------------------------------
+-- Saved Variables Summaries
+--------------------------------------------------------------------------------
+
+--[[
+	A saved guild's roster, which the add-on reads itself and which runs to a thousand rows. The
+	player's own edits, the unticked guild and the ignored members, sit beside it and print in full.
+]]
+ns.DIAGNOSTIC_SAVED_SUMMARIES = { members = "roster members" }

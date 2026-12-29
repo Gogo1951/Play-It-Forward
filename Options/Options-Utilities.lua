@@ -15,9 +15,6 @@ Kit.SetText({
 	reset = L["OPTIONS_RESET"],
 })
 
-ns.OptionsDesc = Kit.Desc
-ns.OptionsSpacer = Kit.Spacer
-
 --------------------------------------------------------------------------------
 -- Shared Options Helpers
 --------------------------------------------------------------------------------
@@ -83,12 +80,5 @@ ns.FEATURES = {
 		caption = "OPTIONS_ENABLE_CONSUMABLES",
 		desc = "OPTIONS_DISTRIBUTE_CONSUMABLES_DESCRIPTION",
 		apply = GiftSwitch("includeConsumables"),
-	},
-	{
-		store = "profile",
-		setting = "shareStats",
-		name = "OPTIONS_FEATURE_SHARE",
-		caption = "OPTIONS_ENABLE_SHARE",
-		desc = "OPTIONS_SHARE_STATS_DESCRIPTION",
 	},
 }

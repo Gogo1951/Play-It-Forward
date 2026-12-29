@@ -38,22 +38,10 @@ ns.OPTIONS_REGISTRY = {
 	Alts = ADDON_NAME .. "_Alts",
 	Guilds = ADDON_NAME .. "_Guilds",
 	Mail = ADDON_NAME .. "_Mail",
-	Generosity = ADDON_NAME .. "_Generosity",
 	Profiles = ADDON_NAME .. "_Profiles",
 	FeedbackSupport = ADDON_NAME .. "_FeedbackSupport",
 	Diagnostics = ADDON_NAME .. "_Diagnostics",
 }
-
---------------------------------------------------------------------------------
--- Addon Message Prefix
---------------------------------------------------------------------------------
-
---[[
-	The CHAT_MSG_ADDON prefix for the broadcast (Features/Generosity-Broadcast.lua). The client
-	caps a prefix at 16 characters and drops longer ones; register it before sending or receiving.
-	A literal, never derived from the folder name, which can be renamed.
-]]
-ns.ADDON_MESSAGE_PREFIX = "PIForward"
 
 --------------------------------------------------------------------------------
 -- Color Palette
@@ -70,6 +58,7 @@ ns.PALETTE = {
 	OFF = "CC3333", -- Red: Off
 	SEPARATOR = "AAAAAA", -- Gray: Separators, Dividers
 	MUTED = "808080", -- Dark Gray: Meta-data, Version Numbers
+	VALUE = "FFFF99", -- Light Yellow: What a Setting Is Set To, in a Menu
 }
 
 --[[

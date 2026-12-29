@@ -136,6 +136,44 @@ local function PruneOtherClientCharacters()
 end
 
 --[[
+	MIGRATION (remove after 2027-01-27): the window has one size now, so the size each profile saved
+	while it could be resized goes.
+]]
+local function DropSavedWindowSizes()
+	local sv = ns.db.sv
+	if type(sv) ~= "table" or type(sv.profiles) ~= "table" then
+		return
+	end
+	for _, profile in pairs(sv.profiles) do
+		if type(profile) == "table" then
+			profile.windowSize = nil
+		end
+	end
+end
+
+--[[
+	MIGRATION (remove after 2027-01-27): the Badge of Generosity is gone, so the account's giving
+	totals and each profile's sharing switch go.
+]]
+local function DropBadgeData()
+	local sv = ns.db.sv
+	if type(sv) ~= "table" then
+		return
+	end
+	if type(sv.global) == "table" then
+		sv.global.stats = nil
+	end
+	if type(sv.profiles) ~= "table" then
+		return
+	end
+	for _, profile in pairs(sv.profiles) do
+		if type(profile) == "table" then
+			profile.shareStats = nil
+		end
+	end
+end
+
+--[[
 	ADDON_LOADED is the first point the client has loaded our saved variables: file scope is too
 	early, and PLAYER_ENTERING_WORLD refires on every loading screen. New's third argument is the
 	shared "Default" profile -- omit it and every character silently gets its own.
@@ -146,6 +184,8 @@ local function OnAddonLoaded(name)
 	end
 	ns.db = LibStub("AceDB-3.0"):New("PlayItForwardDB", ns.DATABASE_DEFAULTS, true)
 	PruneOtherClientCharacters()
+	DropSavedWindowSizes() -- MIGRATION (remove after 2027-01-27)
+	DropBadgeData() -- MIGRATION (remove after 2027-01-27)
 
 	-- The weights were built from the spec defaults at load; the player's own choices exist now.
 	ns.Data.RebuildStatWeights()

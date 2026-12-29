@@ -117,6 +117,11 @@ function Distributor:Sent()
 	return self.sent
 end
 
+-- Seconds a send still awaiting its result goes on holding Distribute back, 0 for none. For the Mailbox diagnostics report.
+function Distributor:HoldLeft()
+	return self._awaiting and math.max(0, RESULT_TIMEOUT - (GetTime() - (self._awaitingSince or 0))) or 0
+end
+
 function Distributor:ClearSent()
 	wipe(self.sent)
 end
@@ -278,7 +283,7 @@ function Distributor:Start(jobs)
 		ns:PrintMessage(L["MAIL_NOTHING_TO_DISTRIBUTE"])
 		return
 	end
-	ns:PrintMessage(L["MAIL_DISTRIBUTING"]:format(#self.queue))
+	ns:PrintMessage(ns.CountText(#self.queue, L["MAIL_DISTRIBUTING_ONE"], L["MAIL_DISTRIBUTING"]))
 	self:SetRunning(true)
 	self:Next()
 end
@@ -335,7 +340,6 @@ function Distributor:Halt()
 	if self.onDone then
 		self.onDone(done, total, skipped)
 	end
-	ns.Generosity:Broadcast()
 end
 
 function Distributor:Next()
@@ -408,8 +412,8 @@ function Distributor:Next()
 
 	--[[
 		Stack size captured here, through the same shim Features/Scan-Bags.lua reads: by MAIL_SUCCESS
-		the slot is stale, so a stack of 20 waters would tally as one item. It travels with the job
-		to Generosity:RecordSend.
+		the slot is stale, so a stack of 20 waters would read as one item. It travels with the job
+		to the window's Sent list.
 	]]
 	local slotInfo = ns.GetItemInfoC(job.bag, job.slot)
 	job._count = (slotInfo and slotInfo.stackCount) or 1
@@ -508,15 +512,9 @@ function Distributor:DropRepeats(job)
 	end
 end
 
---[[
-	A delivered send: its recipient goes on cooldown and the account tally is credited, never for
-	your own alt, since mailing yourself is not giving anything away.
-]]
+-- A delivered send: its recipient goes on cooldown.
 local function Credit(job)
 	ns.Fairness:Record(job.recipient, job.level or 0)
-	if not job.alt then
-		ns.Generosity:RecordSend(job.link, job._count)
-	end
 end
 
 function Distributor:Result(ok, reason, recipientOnly, refused)
@@ -622,9 +620,4 @@ function Distributor:Finish()
 	if self.onDone then
 		self.onDone(done, total, skipped)
 	end
-	--[[
-		Push the fresh totals to nearby players right after giving. The broadcast self-throttles, so a
-		run finishing soon after a login broadcast simply no-ops.
-	]]
-	ns.Generosity:Broadcast()
 end

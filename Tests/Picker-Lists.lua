@@ -115,13 +115,14 @@ test("Disenchant carries the check once the row goes to the enchanter", function
 		return option.pick and option.pick.disenchant
 	end)
 	check(disenchant and not disenchant.disabled, "offered with an enchanter picked")
+	equal(disenchant and disenchant.right, ns.ColorName("Dusty", "MAGE"), "naming them on its right")
 	ns.UI:PickerSelect(first, disenchant)
 	local picks = checked(ns.UI:PickerOptions(first))
 	equal(#picks, 1, "one checked choice")
 	check(picks[1] and picks[1].pick and picks[1].pick.disenchant, "Disenchant, not the enchanter's name")
 end)
 
-test("Disenchant with no enchanter is gray and still explains itself", function()
+test("Disenchant with no enchanter is gray and says nobody is picked", function()
 	local ns = load()
 	local first = twoMatched(ns)
 	local options = ns.UI:PickerOptions(first)
@@ -129,14 +130,79 @@ test("Disenchant with no enchanter is gray and still explains itself", function(
 		return option.text and option.text:find(ns.DisenchantName(), 1, true)
 	end)
 	check(disenchant and disenchant.disabled, "disabled")
-	equal(disenchant and disenchant.tooltip, ns.L["PICKER_DISENCHANT_NONE_DESCRIPTION"], "with its tooltip")
+	equal(disenchant and disenchant.right, ns.L["PICKER_DISENCHANT_NONE"], "with the reason on its right")
+	equal(disenchant and disenchant.rightColor, "MUTED", "in gray")
 
 	opened(ns, options)
 	local row = rowFor(ns, function(option)
 		return option == disenchant
 	end)
 	check(row and row.entry.disabled, "the kit draws it disabled")
-	equal(type(row and row.entry.tooltip), "function", "and still shows its tooltip")
+end)
+
+test("no entry in the recipient list has a tooltip", function()
+	local ns = load()
+	local first, second = twoMatched(ns)
+	ns.Fairness:MarkUnreachable(second.recipient.name)
+	for pass = 1, 2 do
+		for _, option in ipairs(ns.UI:PickerOptions(first)) do
+			equal(option.tooltip, nil, ("%s, pass %d"):format(tostring(option.text), pass))
+		end
+		-- Again with an enchanter picked.
+		withEnchanter(ns)
+	end
+end)
+
+test("Rescan for Better Match goes with Send to Strangers", function()
+	local ns = load()
+	local first = twoMatched(ns)
+	local function rescan()
+		return find(ns.UI:PickerOptions(first), function(option)
+			return option.findForItem
+		end)
+	end
+	check(rescan(), "offered while on")
+
+	ns.db.profile.sendToStrangers = false
+	equal(rescan(), nil, "left out while off")
+	Stub.now = Stub.now + 60
+	local asked = #Stub.whoQueries
+	ns.UI:FindRecipientsForItem(first)
+	equal(#Stub.whoQueries, asked, "and the press asks nothing")
+
+	-- A Kept row with nobody on it, whose empty line names the entry.
+	ns.UI.Candidates = function()
+		return {}
+	end
+	first.state = ns.Matcher.LEFTOVER
+	local function hint()
+		return find(ns.UI:PickerOptions(first), function(option)
+			return option.text == ns.L["PICKER_NONE_KEPT"]
+		end)
+	end
+	equal(hint(), nil, "nor does the empty list point at it")
+	ns.db.profile.sendToStrangers = true
+	check(hint(), "on again, it does")
+	check(rescan(), "and the entry is back")
+end)
+
+--------------------------------------------------------------------------------
+-- The opening line
+--------------------------------------------------------------------------------
+
+test("the opening line counts none, one and two in the right number", function()
+	local ns = load()
+	local first = twoMatched(ns)
+	local people = {}
+	ns.UI.Candidates = function()
+		return people
+	end
+	local band = (" levels %d-%d."):format(first.bandLo, first.bandHi)
+	equal(ns.UI:PickerHeader(first)[1], "0 candidates," .. band, "none")
+	people = { ROSTER[1] }
+	equal(ns.UI:PickerHeader(first)[1], "1 candidate," .. band, "one")
+	people = { ROSTER[1], ROSTER[2] }
+	equal(ns.UI:PickerHeader(first)[1], "2 candidates," .. band, "two")
 end)
 
 --------------------------------------------------------------------------------
@@ -150,7 +216,7 @@ test("a note sits on the name's right, gray, without brackets", function()
 		return candidate.pick and candidate.pick.name == first.recipient.name
 	end)
 	equal(option and option.kind, "choice", "a choice, keeping the check's room so the names line up")
-	equal(option and option.right, ns.L["PICKER_TAG_HAS_ONE"], "Has One")
+	equal(option and option.right, ns.L["PICKER_TAG_HAS_ONE"], "Getting One")
 	equal(option and option.rightColor, "MUTED", "in gray")
 	for _, key in ipairs({ "PICKER_TAG_HAS_ONE", "PICKER_TAG_REFUSED", "PICKER_TAG_RECENT" }) do
 		check(not ns.L[key]:find("[%(%)%[%]]"), key .. " has no brackets")

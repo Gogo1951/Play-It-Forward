@@ -49,8 +49,8 @@ end
 	they sit there rather than level on, so gear sent there is gear nobody wears. A range rather
 	than the unlock level alone, because they drift a level or two before stopping.
 
-	THIS RULE IS THE GUILD ROSTER'S ALONE: the same character found by /who is out in the world
-	and playing, and nothing can tell a parked alt from a real one except which list named them.
+	Always on, and guildmates only. Strangers have a rule of their own, SkippedSummoner in
+	Features/Match-Ranking.lua: the player turns it on, and its band is wider on purpose (Data.lua).
 
 	No level floor here, deliberately: ns.Data.MIN_RECIPIENT_LEVEL in MatchList:AddResults is the
 	only one, and a second copy of that rule here would drift from it.
@@ -83,7 +83,9 @@ end
 --[[
 	NAMES GO INTO THE POOL EXACTLY AS THE ROSTER GAVE THEM, suffix and all. A name is an address:
 	SendMail takes the full "Character-Realm" form, so rewriting it here -- stripping the player's
-	own realm off, say -- means mailing to an address the client never gave us.
+	own realm off, say -- means mailing to an address the client never gave us. The one addition is
+	Address's: a bare name in a guild saved on a connected realm gets that realm, or the mail would
+	go to somebody of that name on the player's own.
 
 	Telling one person from another is a separate question, answered once in MatchList:AddResults
 	against ns.QualifyPlayerName. No dedupe belongs here: a second one keyed differently is how a
@@ -123,7 +125,7 @@ local function OwnCharacters()
 		return out
 	end
 	for key in pairs(keys) do
-		local character, realm = key:match("^(.-)%s+%-%s+(.+)$")
+		local character, realm = key:match("^(.-) +%- +(.+)$")
 		if character and realm then
 			out[character .. "-" .. ns.NormalizeRealm(realm)] = true
 		else
@@ -326,8 +328,9 @@ local function Eligible(entry, member, mine)
 end
 
 --[[
-	A member in the shape /who results arrive in. The name is verbatim: it is the address. The
-	guild's name rides along so MatchList:RecheckGuildmates can ask again after My Guilds changes.
+	A member in the shape /who results arrive in. The name is the address: the roster's own, with
+	the guild's realm added where Address says it needs one. The guild's name rides along so
+	MatchList:RecheckGuildmates can ask again after My Guilds changes.
 ]]
 local function AsCandidate(member, entry)
 	return {
@@ -470,13 +473,17 @@ end
 	name and never saved is deleted outright.
 ]]
 
--- One spelling for comparing guild names: trimmed, inner spaces collapsed, lower case.
+--[[
+	One spelling for comparing guild names: trimmed, inner spaces collapsed, A to Z in lower case.
+	Spaces and capitals are named as bytes, since %s and lower() can change half of a letter
+	outside English on some computers, and the trimmed name is what /who is asked for.
+]]
 local function NameKey(name)
-	local trimmed = (name or ""):gsub("%s+", " "):match("^%s*(.-)%s*$")
+	local trimmed = (name or ""):gsub("[ \t\r\n]+", " "):match("^ ?(.-) ?$")
 	if trimmed == "" then
 		return nil
 	end
-	return trimmed:lower(), trimmed
+	return (trimmed:gsub("[A-Z]+", string.lower)), trimmed
 end
 
 -- The saved entry for a guild name on this realm and side, whatever its capitals, and its key.
@@ -625,6 +632,11 @@ end
 	answer with members in it is saved.
 ]]
 local saveAtLogin = false
+
+-- Whether this login's roster is still to be saved. Read by the event log filter and the roster report.
+function Guild:AwaitingLoginSave()
+	return saveAtLogin
+end
 
 local function OnPlayerLogin()
 	saveAtLogin = true

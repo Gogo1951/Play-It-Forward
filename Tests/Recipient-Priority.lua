@@ -62,6 +62,7 @@ test("every switch ships as the panel describes", function()
 	check(profile.prioritizeLevelingZones, "level-appropriate zones first")
 	check(profile.prioritizeOutsideInstances, "instances last")
 	equal(profile.ignoreSummonerWarlocks, false, "summoner warlocks are not skipped")
+	check(profile.sendToStrangers, "strangers are offered gear")
 end)
 
 --------------------------------------------------------------------------------
@@ -153,6 +154,81 @@ test("summoner warlocks are skipped only when asked, and only strangers", functi
 	local after = table.concat(ranked(ns, item, {}), " ")
 	check(not after:find("Summoner", 1, true), "on, the stranger is skipped: " .. after)
 	check(after:find("Guildlock", 1, true), "the guildmate is not: " .. after)
+end)
+
+test("Send to Strangers off offers gear to alts and guildmates only, and on brings strangers back", function()
+	local ns = load()
+	local item = scanned(ns)
+	ns.db.global.characters["Altmage-Test"] =
+		{ name = "Altmage", realm = "Test", class = "MAGE", level = 18, faction = "Alliance" }
+	ns.MatchList:AddResults(ns.Alts:Read())
+	local people = {
+		{ name = "Guildy", level = 18, class = "MAGE", guild = true },
+		{ name = "Stranger", level = 19, class = "MAGE" },
+	}
+	equal(#ranked(ns, item, people), 3, "on, all three")
+
+	switch(ns, "sendToStrangers", false)
+	equal(table.concat(ranked(ns, item, {}), " "), "Altmage Guildy", "off, the known stranger is left out")
+
+	switch(ns, "sendToStrangers", true)
+	equal(#ranked(ns, item, {}), 3, "on again, all three")
+end)
+
+test("a stranger picked by hand stays when Send to Strangers goes off", function()
+	local ns = load()
+	Stub.SetBackpack({ casterCloth() })
+	ns.visitMailbox()
+	ns.UI:SetRecipient(ns.UI:Items()[1], { name = "Stranger", level = 19, class = "MAGE" })
+	switch(ns, "sendToStrangers", false)
+	local recipient = ns.UI:Items()[1].recipient
+	equal(recipient and recipient.name, "Stranger", "the pick stands")
+end)
+
+-- Every row the panel draws right now.
+local function shown(ns)
+	local out = {}
+	for key, arg in pairs(ns.BuildRecipientsOptions().args) do
+		local hidden = arg.hidden
+		if type(hidden) == "function" then
+			hidden = hidden()
+		end
+		out[key] = not hidden
+	end
+	return out
+end
+
+test("Send to Strangers off hides the rows that only weigh strangers, and keeps their values", function()
+	local ns = load()
+	local HIDES = {
+		"spacerPriority3",
+		"prioritizeGuilds",
+		"spacerStrangers2",
+		"prioritizeLevelingZones",
+		"spacerStrangers3",
+		"prioritizeOutsideInstances",
+		"spacerStrangers4",
+		"ignoreSummonerWarlocks",
+	}
+	switch(ns, "prioritizeLevelingZones", false)
+	for key, isShown in pairs(shown(ns)) do
+		check(isShown, key .. " is shown while on")
+	end
+
+	switch(ns, "sendToStrangers", false)
+	local rows = shown(ns)
+	for _, key in ipairs(HIDES) do
+		equal(rows[key], false, key .. " is hidden")
+	end
+	for _, key in ipairs({ "prioritizeAlts", "strangersHeader", "strangersDesc", "sendToStrangers" }) do
+		equal(rows[key], true, key .. " stays")
+	end
+
+	switch(ns, "sendToStrangers", true)
+	for key, isShown in pairs(shown(ns)) do
+		check(isShown, key .. " is back")
+	end
+	equal(ns.db.profile.prioritizeLevelingZones, false, "with its value kept")
 end)
 
 test("the warlock switch names its level range", function()

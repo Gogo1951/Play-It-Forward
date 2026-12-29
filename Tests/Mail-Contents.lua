@@ -224,6 +224,123 @@ test("a cut never splits a character", function()
 end)
 
 --------------------------------------------------------------------------------
+-- {name} and {item}
+--------------------------------------------------------------------------------
+
+local AXE = "|cff1eff00|Hitem:15268::::::::20:::::::|h[Twin-bladed Axe]|h|r"
+local GIFT = { name = "Spek-Ashkandi", item = AXE }
+
+-- The Chinese word for "you" ends in byte 160, a space to %s on some computers.
+test("a letter ending in a Chinese word keeps its last byte", function()
+	local ns = load()
+	ns.db.profile.mailSubject = " 送给你 "
+	ns.db.profile.mailBody = "送给你\n"
+
+	equal(ns.Distributor:BuildSubject(), "送给你", "the subject, trimmed and whole")
+	equal(ns.Distributor:BuildBody(), "送给你\n\n" .. ns.L["MAIL_POWERED_BY"], "and the body above its footer")
+end)
+
+test("{name} and {item} are filled in for each gift, as often as they are written", function()
+	local ns = load()
+	ns.db.profile.mailSubject = "For {name}: {item}"
+	ns.db.profile.mailBody = "Hi {name}! Enjoy {item}, {name}."
+
+	equal(ns.Distributor:BuildSubject(GIFT), "For Spek: Twin-bladed Axe", "the subject, without the realm")
+	equal(
+		ns.Distributor:BuildBody(GIFT),
+		"Hi Spek! Enjoy Twin-bladed Axe, Spek.\n\n" .. ns.L["MAIL_POWERED_BY"],
+		"the body, then the footer"
+	)
+	equal(ns.db.profile.mailBody, "Hi {name}! Enjoy {item}, {name}.", "and the saved text keeps them")
+	equal(ns.Distributor:BuildSubject(), "For {name}: {item}", "with no gift they stand as typed")
+end)
+
+test("any other word in braces, and a %, go out as typed", function()
+	local ns = load()
+	ns.db.profile.mailBody = "100% {free} for {name}, %s %1 {Name}"
+	local body = ns.Distributor:BuildBody(GIFT)
+	equal(body:match("^[^\n]+"), "100% {free} for Spek, %s %1 {Name}", "only {name} is filled")
+end)
+
+test("an item's name goes in with no icon, color or pipe", function()
+	local ns = load()
+	ns.db.profile.mailBody = "{item}"
+	local link = "|cnIQ2:|Hitem:1::::::::20:::::::|h[Fine Flask |A:Professions-Quality-Tier1:17:15::1|a]|h|r"
+	local body = ns.Distributor:BuildBody({ name = "Spek", item = link })
+	equal(body:match("^[^\n]+"), "Fine Flask", "the name alone")
+end)
+
+test("the text is filled before it is cut to length", function()
+	local ns = load()
+	ns.db.profile.mailSubject = "{item} for you, dear {name}"
+	local subject = ns.Distributor:BuildSubject(GIFT)
+	check(#subject <= SUBJECT_MAX, ("%d bytes, cap %d"):format(#subject, SUBJECT_MAX))
+	equal(subject, "Twin-bladed Axe for you, dea...", "cut, then ...")
+
+	local footer = "\n\n" .. ns.L["MAIL_POWERED_BY"]
+	ns.db.profile.mailBody = string.rep("x", ns.Distributor.CUSTOM_BODY_MAX - 6) .. "{item}"
+	local body = ns.Distributor:BuildBody(GIFT)
+	check(#body <= BODY_MAX, ("%d bytes, cap %d"):format(#body, BODY_MAX))
+	equal(body:sub(-#footer - 3), "..." .. footer, "cut with ..., the footer whole")
+end)
+
+test("a gift's subject is recognized for its own name and item, and the stock one always", function()
+	local ns = load()
+	ns.db.profile.mailSubject = "{name}, your {item}"
+	check(ns.Distributor:IsGiftSubject("Spek, your Twin-bladed Axe", "Spek", AXE), "built again for that mail")
+	check(ns.Distributor:IsGiftSubject(ns.L["MAIL_SUBJECT"], "Spek", AXE), "sent before the player wrote one")
+	check(not ns.Distributor:IsGiftSubject("Robin, your Twin-bladed Axe", "Spek", AXE), "not another name's")
+end)
+
+--------------------------------------------------------------------------------
+-- Letter to Guildmates
+--------------------------------------------------------------------------------
+
+local GUILD_GIFT = { name = "Spek", item = AXE, guild = true }
+
+test("a guildmate gets everyone's letter until the player says otherwise", function()
+	local ns = load()
+	equal(ns.db.profile.guildLetter, "SAME", "the default")
+	ns.db.profile.mailSubject = "For {name}"
+	ns.db.profile.guildSubject = "Guild {name}"
+	equal(ns.Distributor:BuildSubject(GUILD_GIFT), "For Spek", "the same letter")
+end)
+
+test("Their Own goes to guildmates and nobody else, with the same rules", function()
+	local ns = load()
+	local footer = "\n\n" .. ns.L["MAIL_POWERED_BY"]
+	ns.db.profile.guildLetter = "OWN"
+	equal(ns.Distributor:BuildBody(GUILD_GIFT), ns.L["MAIL_BODY"], "an empty one is the stock letter")
+
+	ns.db.profile.guildSubject = "{name}, from the guild"
+	ns.db.profile.guildBody = "{item} for you, {name}."
+	equal(ns.Distributor:BuildSubject(GUILD_GIFT), "Spek, from the guild", "the guild subject")
+	equal(ns.Distributor:BuildBody(GUILD_GIFT), "Twin-bladed Axe for you, Spek." .. footer, "and body, footer and all")
+	equal(ns.Distributor:BuildSubject(GIFT), ns.L["MAIL_SUBJECT"], "a stranger gets the stock subject")
+	equal(ns.Distributor:BuildBody(GIFT), ns.L["MAIL_BODY"], "and body")
+
+	ns.db.profile.guildBody = string.rep("x", 700)
+	equal(#ns.Distributor:BuildBody(GUILD_GIFT), BODY_MAX, "and it is cut to the same cap")
+end)
+
+test("None sends a guildmate no letter, and strangers theirs", function()
+	local ns = load()
+	ns.db.profile.guildLetter = "NONE"
+	equal(ns.Distributor:BuildSubject(GUILD_GIFT), nil, "no subject")
+	equal(ns.Distributor:BuildBody(GUILD_GIFT), nil, "no body")
+	equal(ns.Distributor:BuildBody(GIFT), ns.L["MAIL_BODY"], "a stranger's is unchanged")
+end)
+
+test("a returned gift is known by either letter's subject", function()
+	local ns = load()
+	ns.db.profile.mailSubject = "For {name}"
+	ns.db.profile.guildSubject = "Guild gift: {item}"
+	check(ns.Distributor:IsGiftSubject("For Spek", "Spek", AXE), "everyone's")
+	check(ns.Distributor:IsGiftSubject("Guild gift: Twin-bladed Axe", "Spek", AXE), "the guild's")
+	check(not ns.Distributor:IsGiftSubject("Twin-bladed Axe", "Spek", AXE), "not the item's bare name")
+end)
+
+--------------------------------------------------------------------------------
 -- Saving from the editor
 --------------------------------------------------------------------------------
 
@@ -275,6 +392,44 @@ local function LocaleStrings(code)
 	chunk("Play-It-Forward", {})
 	return strings
 end
+
+-- Every string counted through ns.CountText.
+local COUNTED = {
+	"STATUS_START",
+	"STATUS_MORE",
+	"STATUS_DONE",
+	"STATUS_READY",
+	"STATUS_AWAY",
+	"MAIL_DISTRIBUTING",
+	"TOOLTIP_RECIPIENT_CANDIDATES",
+	"OPTIONS_GUILD_STATUS",
+}
+
+test("every locale words each count for one and for many, with the same placeholders", function()
+	local function placeholders(text)
+		local found = {}
+		for token in (text or "missing"):gmatch("%%%a") do
+			found[#found + 1] = token
+		end
+		return table.concat(found, " ")
+	end
+	local english = LocaleStrings("enUS")
+	for _, code in ipairs(LOCALES) do
+		local strings = LocaleStrings(code)
+		for _, key in ipairs(COUNTED) do
+			local expected = placeholders(english[key])
+			equal(placeholders(strings[key]), expected, code .. " " .. key)
+			equal(placeholders(strings[key .. "_ONE"]), expected, code .. " " .. key .. "_ONE")
+		end
+	end
+end)
+
+test("every locale's {name} and {item} line has room for both", function()
+	for _, code in ipairs(LOCALES) do
+		local _, count = (LocaleStrings(code).OPTIONS_MAIL_TOKENS or ""):gsub("%%s", "")
+		equal(count, 2, code)
+	end
+end)
 
 test("every locale's stock mail fits the caps", function()
 	for _, code in ipairs(LOCALES) do
