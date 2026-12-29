@@ -14,7 +14,7 @@ Mail outgrown BoE gear, food, potions, scrolls, oils, and stones to your alts, g
 
 ### Recipients
 
-<img width="800" src="https://github.com/user-attachments/assets/e25d7faa-6e88-4d6d-a0f5-a7bd3a2ff094" />
+<img width="800" alt="README-Infographic-Recipients" src="https://github.com/user-attachments/assets/aacf5afe-3a7d-4d23-8a15-198ac7b7c645" />
 
 * **Your Alts and Guild First** // Your own characters and guildmates get first pick, then strangers questing in zones made for their level.
 * **Right Gear, Right Class** // Every piece goes to a class and spec that will actually wear it. No more cloth for your warrior.
